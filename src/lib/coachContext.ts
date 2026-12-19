@@ -256,7 +256,7 @@ function gymSection(): string {
 }
 
 export function buildCoachContext(data: CoachData): string {
-  const demo = data.workouts.some((w) => w.demo) || data.body.some((b) => b.demo)
+  const demo = data.workouts.some((w) => w.demo) || data.body.some((b) => b.demo) || !!data.meals?.some((m) => m.demo)
   const sections = [
     `Bugün: ${dayLabel(isoDay(data.now))}`,
     demo

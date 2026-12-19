@@ -50,6 +50,13 @@ describe('kilo kuralı', () => {
     expect(ruleText(rule, DEFAULT_TARGETS)).toContain('+0,1 kg')
   })
 
+  it('haftada bir tartıyla da çalışır (2 hafta önceki tartıdan başlar)', () => {
+    // Bugünden 2, 9, 16 gün önce tartı: son 14 günde yalnızca 7 günlük aralık var.
+    const weekly: BodyEntry[] = [16, 9, 2].map((d, i) => ({ id: `w${d}`, date: addDays(today, -d), weight: 60 + i * 0.1 }))
+    const rule = weightRule({ body: weekly, meals: meals(20), settings, today })
+    expect(rule.kind).toBe('increase')
+  })
+
   it('yeterli artışta devam der', () => {
     const rule = weightRule({ body: weighIns(0.4), meals: meals(20), settings, today })
     expect(rule.kind).toBe('ok')

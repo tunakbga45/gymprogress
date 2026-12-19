@@ -7,7 +7,7 @@ import { SUGGESTIONS, chatTitle, userContent } from '../lib/coach'
 import { getRun, runChat, setLastError, stopRun, subscribeRun } from '../lib/coachRun'
 import { buildCoachContext } from '../lib/coachContext'
 import { formatDate, todayLocal } from '../lib/format'
-import { RULE_DAYS, addDays } from '../lib/nutrition'
+import { RULE_LOOKBACK, addDays } from '../lib/nutrition'
 import { clearChatToOpen, peekChatToOpen } from '../lib/runStore'
 import type { BodyEntry, Chat, ChatEntry, Program, Settings, Workout } from '../types'
 
@@ -112,7 +112,7 @@ interface ChatProps extends Props {
 
 function CoachChat({ workouts, body, program, settings, apiKey, onKeyChange }: ChatProps) {
   const chats = useLiveQuery(() => db.chats.orderBy('updatedAt').reverse().toArray(), [])
-  const meals = useLiveQuery(() => db.meals.where('date').aboveOrEqual(addDays(todayLocal(), -RULE_DAYS)).toArray(), [])
+  const meals = useLiveQuery(() => db.meals.where('date').aboveOrEqual(addDays(todayLocal(), -RULE_LOOKBACK)).toArray(), [])
   // undefined: en son sohbet, null: yeni (henüz kaydedilmemiş) sohbet.
   // Açılış ekranındaki "Koç'ta devam et" belli bir sohbeti açtırabilir.
   const [chatId, setChatId] = useState<string | null | undefined>(peekChatToOpen)

@@ -119,8 +119,9 @@ export function ProgramView({ programs, activeId, hasDemo }: Props) {
         <section className="card">
           <h2>Deneme verisi</h2>
           <p className="muted">
-            Uygulamayı dolu görmek için programın ilk {DEMO_WEEKS} haftasını rastgele ağırlıklarla, haftalık vücut
-            ölçüleriyle birlikte ekler. Senin kayıtlarına dokunmaz; tek dokunuşla geri silinir.
+            Uygulamayı dolu görmek için programın ilk {DEMO_WEEKS} haftasını rastgele ağırlıklarla ekler; vücut
+            ölçüleri, haftada iki tartı ve her günün öğünleri de gelir. Senin kayıtlarına dokunmaz; tek dokunuşla geri
+            silinir.
           </p>
           <div className="row">
             <button
@@ -129,7 +130,7 @@ export function ProgramView({ programs, activeId, hasDemo }: Props) {
               onClick={() =>
                 run(async () => {
                   const n = await loadDemo(active)
-                  return `Deneme verisi eklendi: ${n.workouts} antrenman, ${n.body} vücut ölçüsü.`
+                  return `Deneme verisi eklendi: ${n.workouts} antrenman, ${n.body} vücut ölçüsü, ${n.meals} öğün.`
                 })
               }
             >

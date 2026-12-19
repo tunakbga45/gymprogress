@@ -13,6 +13,8 @@ export const KCAL_STEP = 250
 export const CARBS_STEP = 60
 /** Kural kaç günlük tartıya bakar. */
 export const RULE_DAYS = 14
+/** 2 hafta öncesinde tartı yoksa en fazla bu kadar geriye bakılır; öğünler de bu kadar gün için okunur. */
+export const RULE_LOOKBACK = 21
 /** İlk ve son tartı arasında en az bu kadar gün olmalı. */
 const MIN_SPAN_DAYS = 12
 /** Kreatin başlayınca su tutma yüzünden kilo kuralı bu kadar gün beklemede kalır. */
@@ -74,7 +76,7 @@ export type WeightRule =
 
 interface RuleData {
   body: BodyEntry[]
-  /** Son iki haftanın öğünleri (daha eskisi gerekmez). */
+  /** Son RULE_LOOKBACK günün öğünleri (daha eskisi gerekmez). */
   meals: Meal[]
   settings?: Settings
   today: string
@@ -96,8 +98,10 @@ function weeklySlope(points: { day: number; kg: number }[]): number {
 
 /**
  * Kilo kuralı: son 2 haftada haftada +0,25 kg'dan az alındıysa günlük kaloriyi
- * 250 artır. Değerlendirme; öğün kaydına başlanan, hedefin en son değiştiği ve
- * kreatinin su tutma döneminin bittiği günden önceye bakmaz.
+ * 250 artır. Eğim, 2 hafta önceki (ya da ondan hemen önceki) tartıdan bugüne
+ * kadarki tartılardan hesaplanır; böylece haftada 1-2 kez tartılınca da çalışır.
+ * Öğün kaydına başlanan, hedefin en son değiştiği ve kreatinin su tutma dönemi
+ * bittiği günden önceye bakmaz.
  */
 export function weightRule({ body, meals, settings, today }: RuleData): WeightRule {
   const targets = targetsOf(settings)
@@ -107,13 +111,17 @@ export function weightRule({ body, meals, settings, today }: RuleData): WeightRu
   const windowStart = addDays(today, -RULE_DAYS)
   const firstMeal = meals.reduce<string | undefined>((min, m) => (!min || m.date < min ? m.date : min), undefined)
   const starts = [creatine?.end, settings?.targetsChangedAt, firstMeal ?? today].filter((d): d is string => !!d)
-  const from = starts.reduce((max, d) => (d > max ? d : max), windowStart)
+  const lower = starts.reduce((max, d) => (d > max ? d : max), addDays(today, -RULE_LOOKBACK))
 
-  const weights = body
-    .filter((b) => b.weight != null && b.date >= from && b.date <= today)
+  const all = body
+    .filter((b) => b.weight != null && b.date >= lower && b.date <= today)
     .sort((a, b) => (a.date < b.date ? -1 : 1))
+  // 2 hafta öncesine en yakın (o gün ya da daha önceki) tartıdan başla.
+  const anchor = all.findLastIndex((b) => b.date <= windowStart)
+  const weights = anchor >= 0 ? all.slice(anchor) : all
   const span = weights.length > 1 ? dayNumber(weights[weights.length - 1].date) - dayNumber(weights[0].date) : 0
-  if (span < MIN_SPAN_DAYS) return { kind: 'waiting', ready: from > windowStart ? addDays(from, MIN_SPAN_DAYS) : undefined }
+  if (span < MIN_SPAN_DAYS) return { kind: 'waiting', ready: lower > windowStart ? addDays(lower, MIN_SPAN_DAYS) : undefined }
+  const from = weights[0].date
 
   const perWeek = weeklySlope(weights.map((b) => ({ day: dayNumber(b.date), kg: b.weight! })))
   if (perWeek >= MIN_WEEKLY_GAIN) return { kind: 'ok', perWeek }
