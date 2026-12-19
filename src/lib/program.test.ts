@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { builtinProgram } from '../data/programs'
 import type { Workout } from '../types'
-import { exerciseFromPrescription, flattenDays, nextDay, parseRestSeconds, parseWarmupCount } from './program'
+import { exerciseFromPrescription, flattenDays, nextBlockStart, nextDay, parseRestSeconds, parseWarmupCount, pendingJump } from './program'
 
 const done = (programId: string, weekNumber: number, dayIndex: number, finishedAt: string): Workout => ({
   id: `${weekNumber}-${dayIndex}-${finishedAt}`,
@@ -55,5 +55,39 @@ describe('ayrıştırıcılar', () => {
   it('hedeften ısınma + çalışma setlerini oluşturur', () => {
     const ex = exerciseFromPrescription({ id: 'p', name: 'Squat', warmupSets: '2-3', workingSets: 3, reps: '6-8' }, 'x')
     expect(ex.sets.map((s) => s.warmup)).toEqual([true, true, false, false, false])
+  })
+})
+
+describe('hazırlık bloğunu kısaltma', () => {
+  const program = builtinProgram()
+  const jump = { programId: program.id, weekNumber: 6, dayIndex: 0, fromWeek: 4, at: '2026-01-20T12:00:00Z' }
+  const week3 = [0, 1, 2, 3, 4].map((d) => done(program.id, 3, d, `2026-01-1${d}T10:00:00Z`))
+
+  it('sıradaki gün hazırlık bloğundaysa bir sonraki bloğun ilk gününü verir', () => {
+    expect(nextBlockStart(program, { weekNumber: 4, dayIndex: 0 })).toEqual({ weekNumber: 6, dayIndex: 0, block: 'Ramping Block' })
+    expect(nextBlockStart(program, { weekNumber: 1, dayIndex: 3 })?.weekNumber).toBe(6)
+    expect(nextBlockStart(program, { weekNumber: 6, dayIndex: 0 })).toBeUndefined()
+    expect(nextBlockStart(program, { weekNumber: 9, dayIndex: 2 })).toBeUndefined()
+  })
+
+  it('atlamadan sonra sıradaki gün 6. hafta olur, geçmiş kayıtlar yerinde kalır', () => {
+    expect(nextDay(program, week3)).toEqual({ weekNumber: 4, dayIndex: 0 })
+    expect(nextDay(program, week3, jump)).toEqual({ weekNumber: 6, dayIndex: 0 })
+    expect(week3).toHaveLength(5)
+  })
+
+  it('atlamadan önce başlayıp sonra biten antrenman atlamayı bozmaz', () => {
+    const late = { ...done(program.id, 3, 4, '2026-01-20T13:00:00Z'), startedAt: '2026-01-20T11:30:00Z' }
+    expect(nextDay(program, [...week3, late], jump)).toEqual({ weekNumber: 6, dayIndex: 0 })
+  })
+
+  it('atlamadan sonra 6. haftanın ilk günü bitince sıra oradan devam eder', () => {
+    const w6 = done(program.id, 6, 0, '2026-01-21T10:00:00Z')
+    expect(pendingJump(program, [...week3, w6], jump)).toBe(false)
+    expect(nextDay(program, [...week3, w6], jump)).toEqual({ weekNumber: 6, dayIndex: 1 })
+  })
+
+  it('başka programın atlaması sayılmaz', () => {
+    expect(nextDay(program, week3, { ...jump, programId: 'other' })).toEqual({ weekNumber: 4, dayIndex: 0 })
   })
 })

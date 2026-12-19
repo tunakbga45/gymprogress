@@ -41,7 +41,7 @@ interface StartProps {
 }
 
 function StartScreen({ finished, body, program, settings, onGoTo }: StartProps) {
-  const suggested = program ? nextDay(program, finished) : undefined
+  const suggested = program ? nextDay(program, finished, settings?.programJump) : undefined
   const [picked, setPicked] = useState<DayRef | undefined>()
   const [now] = useState(() => Date.now())
   const nowIso = new Date(now).toISOString()

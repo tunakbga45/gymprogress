@@ -62,6 +62,9 @@ hesaplanmış ısınma ağırlığı (ör. %50, %70) ipucu olarak çıkar.
   (o gün tartı yoksa en yakın tartı, tarihiyle) yazar.
 - **Vücut:** Kilo, yağ oranı, bel, göğüs, kol ve bacak ölçüleri; her biri için grafik. Yağsız kütle
   grafiği; boy girilince güncel FFMI değeri boy kutusunun yanında, FFMI grafiği de listede çıkar.
+- **Hazırlık bloğunu kısaltma:** Program sekmesinde, sıradaki antrenman hazırlık bloğundayken (1-5. hafta)
+  "6. haftaya atla" ile kalan hazırlık haftaları atlanır ve sıra 6. haftanın ilk gününden devam eder. Geçmiş
+  kayıtlar silinmez; 6. haftanın ilk antrenmanı bitene kadar geri alınabilir.
 - **Program:** Etkin programı seçme, haftaları ve günleri inceleme, başka bir programı JSON olarak içe aktarma.
   Ayrıca tüm verinin yedeğini indirme ve geri yükleme.
 - **Beslenme:** Öğün fotoğrafı (ve/veya kısa açıklama) Claude'a gider, Claude yiyecekleri, miktarları, kaloriyi

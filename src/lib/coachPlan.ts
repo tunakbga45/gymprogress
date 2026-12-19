@@ -27,7 +27,7 @@ export async function askTodayPlan(apiKey: string, day: DayRef): Promise<string 
   const program = programs.find((p) => p.id === settings?.activeProgramId) ?? programs[0]
   const found = program ? findDay(program, day) : undefined
   if (!program || !found) return undefined
-  const suggested = nextDay(program, workouts.filter((w) => w.finishedAt))
+  const suggested = nextDay(program, workouts.filter((w) => w.finishedAt), settings?.programJump)
   // Programdaki sıradaki gün değil de başka bir gün seçildiyse, özet o günü anlatsın.
   const picked = !suggested || suggested.weekNumber !== day.weekNumber || suggested.dayIndex !== day.dayIndex
   const now = new Date()
