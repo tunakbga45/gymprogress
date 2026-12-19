@@ -91,7 +91,7 @@ export default function App() {
             <NutritionView body={body} settings={settings} onGoTo={go} />
           </Suspense>
         ) : tab === 'program' ? (
-          <ProgramView programs={programs} activeId={program?.id} hasDemo={hasDemo} />
+          <ProgramView programs={programs} activeId={program?.id} hasDemo={hasDemo} workouts={workouts} jump={settings?.programJump} />
         ) : (
           <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
             <CoachView workouts={workouts} body={body} program={program} settings={settings} />

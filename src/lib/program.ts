@@ -1,4 +1,4 @@
-import type { LoggedSet, Program, Workout, ExercisePrescription, LoggedExercise } from '../types'
+import type { LoggedSet, Program, ProgramJump, Workout, ExercisePrescription, LoggedExercise } from '../types'
 
 export interface DayRef {
   weekNumber: number
@@ -21,17 +21,38 @@ export function findDay(program: Program, ref: DayRef) {
 /**
  * Bu programla tamamlanan son antrenmandan sonraki günü bulur.
  * Hiç antrenman yoksa ilk gün; program bittiyse yine baştan başlar.
+ * İleri atlama (jump) yapıldıysa, ondan sonra başlatılan bir antrenman bitene kadar atlanan gün gelir.
  */
-export function nextDay(program: Program, workouts: Workout[]): DayRef | undefined {
+export function nextDay(program: Program, workouts: Workout[], jump?: ProgramJump): DayRef | undefined {
   const days = flattenDays(program)
   if (days.length === 0) return undefined
-  const last = workouts
-    .filter((w) => w.programId === program.id && w.finishedAt && w.weekNumber != null && w.dayIndex != null)
-    .sort((a, b) => (a.finishedAt! < b.finishedAt! ? 1 : -1))[0]
+  const done = workouts.filter(
+    (w) => w.programId === program.id && w.finishedAt && w.weekNumber != null && w.dayIndex != null,
+  )
+  if (pendingJump(program, done, jump)) return { weekNumber: jump!.weekNumber, dayIndex: jump!.dayIndex }
+  const last = done.sort((a, b) => (a.finishedAt! < b.finishedAt! ? 1 : -1))[0]
   if (!last) return days[0]
   const i = days.findIndex((d) => d.weekNumber === last.weekNumber && d.dayIndex === last.dayIndex)
   if (i === -1) return days[0]
   return days[(i + 1) % days.length]
+}
+
+/** Atlama hâlâ geçerli mi: bu programa ait, gün programda var ve atlamadan sonra başlayıp biten antrenman yok. */
+export function pendingJump(program: Program, workouts: Workout[], jump?: ProgramJump): boolean {
+  if (!jump || jump.programId !== program.id || !findDay(program, jump)) return false
+  return !workouts.some((w) => w.programId === program.id && w.finishedAt && w.startedAt > jump.at)
+}
+
+/**
+ * Sıradaki gün ilk bloktaysa (ör. hazırlık bloğu), bir sonraki bloğun ilk
+ * gününü verir. Bloksuz programlarda ya da son blokta undefined.
+ */
+export function nextBlockStart(program: Program, ref: DayRef): (DayRef & { block?: string }) | undefined {
+  const weeks = [...program.weeks].sort((a, b) => a.number - b.number)
+  const current = weeks.find((w) => w.number === ref.weekNumber)
+  if (!current?.block || current.block !== weeks[0]?.block) return undefined
+  const target = weeks.find((w) => w.number > current.number && w.block && w.block !== current.block)
+  return target ? { weekNumber: target.number, dayIndex: 0, block: target.block } : undefined
 }
 
 /** "2-3 min" → 120 saniye, "90 sn" → 90. Aralıkta alt sınır alınır. */

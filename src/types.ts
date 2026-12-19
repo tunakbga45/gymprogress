@@ -118,6 +118,23 @@ export interface Settings {
   targetsChangedAt?: string
   /** Kreatin kullanmaya başlanan gün (YYYY-MM-DD). İlk haftalarda su tutma kiloyu artırır. */
   creatineStart?: string
+  /** Programda ileri atlama (ör. hazırlık bloğunu kısaltıp 6. haftaya geçmek). */
+  programJump?: ProgramJump
+}
+
+/**
+ * Programda sıradaki günü elle ileri alma. Bu andan sonra başlatılan bir
+ * antrenman bitene kadar sıradaki gün burasıdır; sonra sıra buradan devam eder.
+ */
+export interface ProgramJump {
+  programId: string
+  weekNumber: number
+  dayIndex: number
+  /** Atlanmadan önceki sıradaki gün; atlanan günleri göstermek için. */
+  fromWeek: number
+  fromDayIndex?: number
+  /** Atlamanın yapıldığı an, ISO. */
+  at: string
 }
 
 /** Günlük hedef: kalori (kcal) ve gram cinsinden makrolar. */

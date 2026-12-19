@@ -124,7 +124,7 @@ function bodySection({ body }: CoachData): string | undefined {
   return lines.join('\n')
 }
 
-function programSection({ workouts, program, day, now }: CoachData): string | undefined {
+function programSection({ workouts, program, settings, day, now }: CoachData): string | undefined {
   if (!program) return undefined
   const finished = workouts.filter((w) => w.finishedAt)
   const weeks = [...program.weeks].sort((a, b) => a.number - b.number)
@@ -139,9 +139,15 @@ function programSection({ workouts, program, day, now }: CoachData): string | un
     )
   }
   if (program.description) lines.push(program.description)
+  const jump = settings?.programJump
+  if (jump?.programId === program.id && jump.fromWeek < jump.weekNumber) {
+    lines.push(
+      `Kullanıcı ${jump.at.slice(0, 10)} tarihinde ${jump.fromWeek}. haftadan ${jump.weekNumber}. haftaya atladı (aradaki haftalar yapılmadı).`,
+    )
+  }
 
   const chosen = day && findDay(program, day) ? day : undefined
-  const ref = chosen ?? nextDay(program, finished)
+  const ref = chosen ?? nextDay(program, finished, jump)
   const found = ref ? findDay(program, ref) : undefined
   if (ref && found) {
     const nowIso = now.toISOString()

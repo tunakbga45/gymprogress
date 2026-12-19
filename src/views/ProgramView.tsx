@@ -3,16 +3,19 @@ import { db, updateSettings } from '../db'
 import { downloadJson, exportBackup, parseProgram, readJsonFile, restoreBackup } from '../lib/backup'
 import { clearDemo, DEMO_WEEKS, loadDemo } from '../lib/demo'
 import { todayLocal } from '../lib/format'
+import { findDay, flattenDays, nextBlockStart, nextDay, pendingJump, type DayRef } from '../lib/program'
 import { Prescription } from '../components/Prescription'
-import type { Program } from '../types'
+import type { Program, ProgramJump, Workout } from '../types'
 
 interface Props {
   programs: Program[]
   activeId?: string
   hasDemo: boolean
+  workouts: Workout[]
+  jump?: ProgramJump
 }
 
-export function ProgramView({ programs, activeId, hasDemo }: Props) {
+export function ProgramView({ programs, activeId, hasDemo, workouts, jump }: Props) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const programInput = useRef<HTMLInputElement>(null)
   const backupInput = useRef<HTMLInputElement>(null)
@@ -89,6 +92,8 @@ export function ProgramView({ programs, activeId, hasDemo }: Props) {
           </ul>
         </section>
       )}
+
+      {active && <BlockJumpCard program={active} workouts={workouts} jump={jump} />}
 
       {active && <ProgramDetail program={active} />}
 
@@ -190,6 +195,85 @@ export function ProgramView({ programs, activeId, hasDemo }: Props) {
         />
       </section>
     </div>
+  )
+}
+
+/** Atlanacak günler: "Hafta 3 (kalan 2 gün), Hafta 4, Hafta 5". */
+function skippedText(program: Program, from: DayRef, to: number): string {
+  const parts: string[] = []
+  for (let w = from.weekNumber; w < to; w++) {
+    const days = program.weeks.find((x) => x.number === w)?.days.length ?? 0
+    parts.push(w === from.weekNumber && from.dayIndex > 0 ? `Hafta ${w} (kalan ${days - from.dayIndex} gün)` : `Hafta ${w}`)
+  }
+  return parts.join(', ')
+}
+
+/** Hazırlık bloğunu kısaltma: sıradaki antrenmanı bir sonraki bloğun ilk gününe al. */
+function BlockJumpCard({ program, workouts, jump }: { program: Program; workouts: Workout[]; jump?: ProgramJump }) {
+  const finished = workouts.filter((w) => w.finishedAt)
+  if (jump && pendingJump(program, finished, jump)) {
+    const day = findDay(program, jump)
+    return (
+      <section className="card jump">
+        <h2>Hazırlık bloğu kısaltıldı</h2>
+        <p>
+          Sıradaki antrenman: <strong>Hafta {jump.weekNumber} · {day?.day.name}</strong>
+          {day?.week.block ? `, ${day.week.block}` : ''}. Atlanan:{' '}
+          {skippedText(program, { weekNumber: jump.fromWeek, dayIndex: jump.fromDayIndex ?? 0 }, jump.weekNumber)}.
+        </p>
+        <p className="muted small-text">Bu antrenmanı bitirene kadar geri alabilirsin. Geçmiş kayıtların silinmedi.</p>
+        <button type="button" onClick={() => updateSettings({ programJump: undefined })}>
+          Geri al
+        </button>
+      </section>
+    )
+  }
+  const current = nextDay(program, finished)
+  const target = current ? nextBlockStart(program, current) : undefined
+  if (!current || !target) return null
+  const currentDay = findDay(program, current)
+  const targetDay = findDay(program, target)
+  const skipped = skippedText(program, current, target.weekNumber)
+  const days = flattenDays(program)
+  const skippedCount =
+    days.findIndex((d) => d.weekNumber === target.weekNumber && d.dayIndex === target.dayIndex) -
+    days.findIndex((d) => d.weekNumber === current.weekNumber && d.dayIndex === current.dayIndex)
+
+  const jumpNow = () => {
+    const ok = confirm(
+      `Atlanacak: ${skipped}. Sıradaki antrenman Hafta ${target.weekNumber} · ${targetDay?.day.name} olacak. Geçmiş kayıtların silinmez. Devam edilsin mi?`,
+    )
+    if (!ok) return
+    void updateSettings({
+      programJump: {
+        programId: program.id,
+        weekNumber: target.weekNumber,
+        dayIndex: target.dayIndex,
+        fromWeek: current.weekNumber,
+        fromDayIndex: current.dayIndex,
+        at: new Date().toISOString(),
+      },
+    })
+  }
+
+  return (
+    <section className="card jump">
+      <h2>Hazırlık bloğunu kısalt</h2>
+      <p>
+        Sıradaki antrenman Hafta {current.weekNumber} · {currentDay?.day.name}
+        {currentDay?.week.block ? `, ${currentDay.week.block}` : ''}. İstersen hazırlık bloğunun kalanını atlayıp
+        doğrudan Hafta {target.weekNumber} ile devam edebilirsin{target.block ? ` (${target.block})` : ''}.
+      </p>
+      <p>
+        Atlanacak: {skipped} ({skippedCount} antrenman).
+      </p>
+      <p className="muted small-text">
+        Önerilen: ilk 3 haftayı bitir, RPE'lerin hâlâ hedefin çok altında kalıyorsa atla. Geçmiş kayıtların silinmez.
+      </p>
+      <button type="button" onClick={jumpNow}>
+        {target.weekNumber}. haftaya atla
+      </button>
+    </section>
   )
 }
 
