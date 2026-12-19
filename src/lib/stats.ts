@@ -1,3 +1,4 @@
+import { dayNumber } from './format'
 import type { LoggedSet, Workout } from '../types'
 
 /** Epley formülüyle tahmini 1 tekrar maksimum. */
@@ -7,8 +8,9 @@ export function estimate1RM(weight: number, reps: number): number {
   return weight * (1 + reps / 30)
 }
 
+/** Çalışma seti, tekrar girilmiş. Ağırlık 0 olabilir: ağırlıksız barfiks, dips, leg raise. */
 function isValidWorkSet(s: LoggedSet): s is LoggedSet & { weight: number; reps: number } {
-  return !s.warmup && s.weight != null && s.reps != null && s.weight > 0 && s.reps > 0
+  return !s.warmup && s.weight != null && s.reps != null && s.weight >= 0 && s.reps > 0
 }
 
 export interface ExercisePoint {
@@ -20,6 +22,8 @@ export interface ExercisePoint {
   topWeight: number
   /** Toplam hacim: ağırlık × tekrar, ısınma hariç. */
   volume: number
+  /** Bir sette yapılan en çok tekrar. */
+  maxReps: number
   sets: { weight: number; reps: number; rpe: number | null }[]
 }
 
@@ -43,6 +47,7 @@ export function exerciseHistory(workouts: Workout[], exerciseName: string): Exer
       e1rm: Math.max(...sets.map((s) => estimate1RM(s.weight, s.reps))),
       topWeight: Math.max(...sets.map((s) => s.weight)),
       volume: sets.reduce((sum, s) => sum + s.weight * s.reps, 0),
+      maxReps: Math.max(...sets.map((s) => s.reps)),
       sets: sets.map((s) => ({ weight: s.weight, reps: s.reps, rpe: s.rpe })),
     })
   }
@@ -69,4 +74,68 @@ export function loggedExerciseNames(workouts: Workout[]): string[] {
 export function previousPerformance(workouts: Workout[], exerciseName: string, beforeIso: string) {
   const history = exerciseHistory(workouts, exerciseName).filter((p) => p.date < beforeIso)
   return history[history.length - 1]
+}
+
+/**
+ * Verilen tarihe takvim günü olarak en yakın noktanın sırası. Eşitlikte
+ * önceki tarih seçilir. Nokta yoksa -1.
+ */
+export function nearestByDate(points: { date: string }[], date: string): number {
+  const target = dayNumber(date)
+  let best = -1
+  let bestDiff = Infinity
+  let bestDay = Infinity
+  points.forEach((p, i) => {
+    const day = dayNumber(p.date)
+    const diff = Math.abs(day - target)
+    if (diff < bestDiff || (diff === bestDiff && day < bestDay)) {
+      best = i
+      bestDiff = diff
+      bestDay = day
+    }
+  })
+  return best
+}
+
+export interface WeekSummary {
+  /** Haftanın pazartesisi, YYYY-MM-DD. */
+  start: string
+  workouts: number
+  /** Tekrar girilmiş çalışma setleri (ısınma hariç). */
+  sets: number
+  /** Ağırlık × tekrar, ısınma hariç. */
+  volume: number
+}
+
+function localDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Son `weeks` haftanın (bu hafta dahil, pazartesiden başlayarak) özeti, eskiden yeniye. */
+export function weeklySummary(workouts: Workout[], now = new Date(), weeks = 8): WeekSummary[] {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+  const result: WeekSummary[] = []
+  for (let i = weeks - 1; i >= 0; i--) {
+    const start = new Date(monday)
+    start.setDate(start.getDate() - 7 * i)
+    result.push({ start: localDate(start), workouts: 0, sets: 0, volume: 0 })
+  }
+  const first = dayNumber(result[0].start)
+  for (const w of workouts) {
+    if (!w.finishedAt) continue
+    const index = Math.floor((dayNumber(w.startedAt) - first) / 7)
+    const week = result[index]
+    if (!week) continue
+    week.workouts++
+    for (const e of w.exercises) {
+      for (const s of e.sets) {
+        if (!isValidWorkSet(s)) continue
+        week.sets++
+        week.volume += s.weight * s.reps
+      }
+    }
+  }
+  return result
 }

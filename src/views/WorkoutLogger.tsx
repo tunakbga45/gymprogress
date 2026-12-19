@@ -5,6 +5,7 @@ import { RestTimer } from '../components/RestTimer'
 import { formatNumber } from '../lib/format'
 import { TECHNIQUES } from '../data/gym'
 import { emptySet, parseRestSeconds, roundToPlate, warmupPlan } from '../lib/program'
+import { progressionAdvice } from '../lib/progression'
 import { loggedExerciseNames, previousPerformance } from '../lib/stats'
 import { Prescription } from '../components/Prescription'
 import type { LoggedExercise, LoggedSet, Workout } from '../types'
@@ -158,6 +159,8 @@ interface CardProps {
   onSetDone: () => void
 }
 
+const BODYWEIGHT_NAME = /pull-up|chin-up|\bdips?\b/i
+
 function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, onRemoveSet, onRemove, onSetDone }: CardProps) {
   const p = exercise.prescription
   const options = p ? [p.name, ...(p.substitutions ?? [])] : []
@@ -167,7 +170,11 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
   )
   const warmups = warmupPlan(exercise.sets.filter((s) => s.warmup).length)
   // Isınma ağırlığı, geçen seferki ilk çalışma setinden hesaplanır.
-  const workingRef = exercise.sets.find((s) => !s.warmup && s.weight != null)?.weight ?? previous?.sets[0]?.weight
+  const advice = p ? progressionAdvice(p, exercise.name, previous) : undefined
+  // Artırma önerisi varsa gri ağırlık ipucu ve ✓ ile dolan değer önerilen ağırlıktır.
+  const suggested = advice?.kind === 'increase' ? advice.target : undefined
+  const workingRef =
+    exercise.sets.find((s) => !s.warmup && s.weight != null)?.weight ?? suggested ?? previous?.sets[0]?.weight
 
   return (
     <section className="card exercise">
@@ -218,6 +225,10 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
           Geçen sefer: {previous.sets.map((s) => `${formatNumber(s.weight)}×${s.reps}`).join(', ')}
         </p>
       )}
+      {advice && <p className={`advice ${advice.kind}`}>{advice.text}</p>}
+      {BODYWEIGHT_NAME.test(exercise.name) && (
+        <p className="muted small-text">kg: kemere taktığın ek ağırlık. Ağırlıksız yaptıysan 0 yaz.</p>
+      )}
 
       <div className="sets">
         <div className="set-row set-head" aria-hidden="true">
@@ -229,7 +240,8 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
         </div>
         {exercise.sets.map((s, i) => {
           const label = s.warmup ? 'Is.' : String(workNumbers[i])
-          const prev = s.warmup ? undefined : previous?.sets[workNumbers[i] - 1]
+          const last = s.warmup ? undefined : previous?.sets[workNumbers[i] - 1]
+          const prev = last && suggested != null ? { ...last, weight: suggested } : last
           const plan = s.warmup ? warmups[i] : undefined
           const weightHint = prev
             ? formatNumber(prev.weight)
@@ -264,7 +276,7 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
                 aria-pressed={s.done}
                 onClick={() => {
                   const done = !s.done
-                  // Boş bırakılan alanı geçen seferki değerle doldur.
+                  // Boş bırakılan alanı gri önerilen değerle doldur (geçen seferki ya da artırılmış ağırlık).
                   const fill: Partial<LoggedSet> = {}
                   if (done && s.weight == null && prev) fill.weight = prev.weight
                   if (done && s.reps == null && prev) fill.reps = prev.reps

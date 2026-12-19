@@ -2,12 +2,13 @@ import { db, getSettings, updateSettings, type GymDB } from '../db'
 import type { ExercisePrescription, Program, ProgramDay } from '../types'
 import raw from './bts.json'
 import { GYM_SWAPS, UNAVAILABLE } from './gym'
+import { translateNote } from './notesTr'
 
 // Uygulamayla gelen program: PDF'teki 12 haftalık, haftada 5 günlük program
 // (bts.json, PDF'ten birebir aktarıldı), özgün gün düzeniyle. Hareketler
-// salondaki ekipmana göre uyarlanır (gym.ts).
+// salondaki ekipmana göre uyarlanır (gym.ts), notlar Türkçeye çevrilir (notesTr.ts).
 
-export const SEED_VERSION = 2
+export const SEED_VERSION = 3
 export const BTS_ID = 'bts-5'
 
 /** Artık sunulmayan, telefonda kalmışsa silinen eski programlar. */
@@ -35,16 +36,17 @@ const DESCRIPTION = [
 function adaptToGym(e: RawExercise): RawExercise {
   const swap = GYM_SWAPS[e.name]
   if (swap) {
+    const notes = swap.notes ?? translateNote(e.notes)
     return {
       ...e,
       name: swap.use,
       original: e.name,
       substitutions: swap.alternatives,
-      notes: [swap.why, e.notes].filter(Boolean).join(' '),
+      notes: [swap.why, notes].filter(Boolean).join(' '),
     }
   }
   const substitutions = (e.substitutions ?? []).filter((s) => !UNAVAILABLE.has(s))
-  return { ...e, substitutions }
+  return { ...e, substitutions, notes: translateNote(e.notes) }
 }
 
 export function builtinProgram(): Program {

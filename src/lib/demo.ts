@@ -90,10 +90,12 @@ function exerciseSets(p: ExercisePrescription, week: number, rnd: () => number):
     }),
   )
   const sets: LoggedSet[] = []
+  // Bazı günler tüm setlerde aralığın üstüne ulaşılır (sonraki sefer ağırlık artırma önerisi çıkar).
+  const allTop = rnd() < 0.35
   for (let i = 0; i < p.workingSets; i++) {
     const last = i === p.workingSets - 1
     // İlk set aralığın üstüne yakın, sonraki setlerde yorgunlukla tekrar düşer.
-    const reps = Math.min(high, Math.max(low, Math.round(high - i - rnd() * 1.5)))
+    const reps = allTop ? high : Math.min(high, Math.max(low, Math.round(high - i - rnd() * 1.5)))
     const [a, b] = last ? [lastLow, lastHigh] : [earlyLow, earlyHigh]
     const rpe = Math.round((a + rnd() * (b - a)) * 2) / 2
     sets.push({ weight: working, reps, rpe, warmup: false, done: true })

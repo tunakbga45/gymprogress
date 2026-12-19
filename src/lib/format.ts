@@ -7,6 +7,12 @@ export function toDate(value: string): Date {
   return new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value)
 }
 
+/** Yerel takvim günü sayısı; iki tarih arasındaki gün farkını saatten bağımsız verir. */
+export function dayNumber(value: string): number {
+  const d = toDate(value)
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000)
+}
+
 export const formatDate = (iso: string) => dateFmt.format(toDate(iso))
 export const formatShortDate = (iso: string) => shortFmt.format(toDate(iso))
 export const formatWeekday = (iso: string) => weekdayFmt.format(toDate(iso))
