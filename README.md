@@ -28,6 +28,9 @@ npm run build    # üretim derlemesi, dist/ klasörüne
 npm run preview  # derlenmiş hâli yerelde açar
 ```
 
+Depoda Netlify ayarları (`netlify.toml`) hazır: depo Netlify'a bağlanınca her `main` güncellemesinde
+uygulama kendiliğinden yeniden yayınlanır.
+
 Uygulama bir alt klasörde yayınlanacaksa (ör. `https://kullanici.github.io/gymprogress/`)
 derlerken `BASE_PATH=/gymprogress/ npm run build` kullan.
 

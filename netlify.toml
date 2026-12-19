@@ -1,0 +1,13 @@
+# Netlify'da yayın ayarları. Depo Netlify'a bağlanınca bunları kendisi okur.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Service worker her açılışta tazelensin ki güncellemeler gecikmesin.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
