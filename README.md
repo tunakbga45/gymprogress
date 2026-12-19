@@ -7,15 +7,9 @@ Tüm veriler yalnızca cihazda, tarayıcının deposunda (IndexedDB) durur; sunu
 ## Program
 
 Uygulama, Jeff Nippard'ın *The Bodybuilding Transformation System (Intermediate-Advanced)* programıyla gelir:
-12 hafta, iki blok (Foundation: 1-5. hafta, Ramping: 6-12. hafta). Program PDF'ten birebir aktarıldı
-(`src/data/bts.json`) ve iki düzende sunuluyor:
-
-- **6 gün (Push/Pull/Legs ×2), varsayılan:** Programın Upper günü Push ve Pull olarak ikiye bölündü
-  (itme hareketleri ve yan omuz Push'a, sırt ve biseps Pull'a). Lower günü Legs (Strength) oldu. Haftalık
-  set sayısı özgün programla aynı; yalnızca güç günleri daha kısa.
-- **5 gün (özgün düzen):** Upper, Lower, Pull, Push, Legs.
-
-Program sekmesinden ikisi arasında geçiş yapılabilir.
+12 hafta, iki blok (Foundation: 1-5. hafta, Ramping: 6-12. hafta), haftada 5 gün: Upper (Strength),
+Lower (Strength), Pull, Push ve Legs (Hypertrophy). Program PDF'ten birebir aktarıldı (`src/data/bts.json`)
+ve özgün gün düzeniyle kullanılıyor.
 
 ### Salona göre uyarlama
 
