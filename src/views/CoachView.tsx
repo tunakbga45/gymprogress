@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Markdown } from '../components/Markdown'
 import { db, newId, updateSettings } from '../db'
-import { checkApiKey, deleteApiKey, errorMessage, formatUsd, getApiKey, maskKey, saveApiKey } from '../lib/claude'
+import { MODEL_NAME, checkApiKey, deleteApiKey, errorMessage, formatUsd, getApiKey, maskKey, saveApiKey } from '../lib/claude'
 import { SUGGESTIONS, chatTitle, userContent } from '../lib/coach'
 import { getRun, runChat, setLastError, stopRun, subscribeRun } from '../lib/coachRun'
 import { buildCoachContext } from '../lib/coachContext'
@@ -97,7 +97,7 @@ function KeySetup({ onSaved, onCancel }: { onSaved: (key: string) => void; onCan
       </div>
       <p className="muted small-text">
         Anahtar yalnızca bu telefonda saklanır; yedek dosyasına ve GitHub’a girmez. Soru sorduğunda sorun ve kayıtların
-        Claude’a (Anthropic) gönderilir. Bir soru genelde birkaç cent tutar.
+        Claude’a (Anthropic) gönderilir. Bir soru genelde bir centin altında tutar; 5 $ ile yüzlerce soru sorabilirsin.
       </p>
     </section>
   )
@@ -165,7 +165,7 @@ function CoachChat({ workouts, body, program, settings, apiKey, onKeyChange }: C
   return (
     <div className="coach">
       <div className="row spread">
-        <p className="muted small-text coach-model">Claude Opus 5.5</p>
+        <p className="muted small-text coach-model">{MODEL_NAME}</p>
         {entries.length > 0 && (
           <button type="button" className="ghost small" disabled={busy} onClick={() => setChatId(null)}>
             + Yeni sohbet
