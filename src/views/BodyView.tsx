@@ -3,7 +3,8 @@ import { db, newId, updateSettings } from '../db'
 import { LineChart } from '../components/LineChart'
 import { ffmi, leanMass } from '../lib/body'
 import { formatDate, formatNumber, parseNumber, todayLocal } from '../lib/format'
-import { BODY_FIELDS, type BodyEntry, type BodyField } from '../types'
+import { creatineMarkers } from '../lib/nutrition'
+import { BODY_FIELDS, type BodyEntry, type BodyField, type Settings } from '../types'
 
 type Draft = Record<BodyField, string> & { date: string; notes: string }
 
@@ -20,7 +21,8 @@ const emptyDraft = (): Draft => ({
 
 type ChartField = BodyField | 'lean' | 'ffmi'
 
-export function BodyView({ body, heightCm }: { body: BodyEntry[]; heightCm?: number }) {
+export function BodyView({ body, settings }: { body: BodyEntry[]; settings?: Settings }) {
+  const heightCm = settings?.heightCm
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [field, setField] = useState<ChartField>('weight')
   const [height, setHeight] = useState(heightCm ? String(heightCm) : '')
@@ -104,7 +106,12 @@ export function BodyView({ body, heightCm }: { body: BodyEntry[]; heightCm?: num
             ))}
           </select>
         </div>
-        <LineChart label={fieldInfo.label} unit={fieldInfo.unit} points={points} />
+        <LineChart
+          label={fieldInfo.label}
+          unit={fieldInfo.unit}
+          points={points}
+          markers={field === 'weight' || field === 'lean' ? creatineMarkers(settings) : undefined}
+        />
         {(field === 'lean' || field === 'ffmi') && (
           <p className="muted small-text">Yağsız kütle ve FFMI, aynı gün hem kilo hem yağ oranı girilen kayıtlardan hesaplanır.</p>
         )}

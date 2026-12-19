@@ -52,7 +52,8 @@ describe('yedek', () => {
     const source = new GymDB('backup-source')
     await source.body.put({ id: 'b1', date: '2026-01-01', weight: 80 })
     await source.workouts.put({ id: 'w1', startedAt: '2026-01-01T10:00:00Z', title: 'A', exercises: [] })
-    await source.settings.put({ key: 'settings', activeProgramId: 'p1' })
+    await source.settings.put({ key: 'settings', activeProgramId: 'p1', creatineStart: '2026-01-01' })
+    await source.meals.put({ id: 'm1', date: '2026-01-01', at: '2026-01-01T12:00:00Z', name: 'Öğün', items: [] })
     const backup = await exportBackup(source)
 
     const target = new GymDB('backup-target')
@@ -62,6 +63,15 @@ describe('yedek', () => {
     expect(await target.body.toArray()).toEqual([{ id: 'b1', date: '2026-01-01', weight: 80 }])
     expect(await target.workouts.count()).toBe(1)
     expect((await target.settings.get('settings'))?.activeProgramId).toBe('p1')
+    expect((await target.settings.get('settings'))?.creatineStart).toBe('2026-01-01')
+    expect(await target.meals.count()).toBe(1)
+  })
+
+  it('öğün içermeyen eski (1. sürüm) yedeği de yükler', async () => {
+    const target = new GymDB('backup-v1')
+    await target.meals.put({ id: 'old', date: '2025-01-01', at: '2025-01-01T12:00:00Z', name: 'Eski', items: [] })
+    await restoreBackup({ app: 'gymprogress', version: 1, exportedAt: '', programs: [], workouts: [], body: [], settings: [] }, target)
+    expect(await target.meals.count()).toBe(0)
   })
 
   it('başka bir dosyayı reddeder', async () => {

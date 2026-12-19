@@ -112,6 +112,49 @@ export interface Settings {
   heightCm?: number
   /** Koça kendinden bahsettiğin not: yaş, hedef, sakatlık vb. */
   coachNotes?: string
+  /** Günlük kalori ve makro hedefi. Boşsa varsayılan hedef geçerli. */
+  nutritionTargets?: NutritionTargets
+  /** Kalori hedefinin en son değiştirildiği gün (YYYY-MM-DD); kilo kuralı bundan sonrasına bakar. */
+  targetsChangedAt?: string
+  /** Kreatin kullanmaya başlanan gün (YYYY-MM-DD). İlk haftalarda su tutma kiloyu artırır. */
+  creatineStart?: string
+}
+
+/** Günlük hedef: kalori (kcal) ve gram cinsinden makrolar. */
+export interface NutritionTargets {
+  kcal: number
+  protein: number
+  fat: number
+  carbs: number
+}
+
+/** Bir öğündeki tek yiyecek ya da içecek. */
+export interface MealItem {
+  name: string
+  /** Miktar, serbest metin: "1 tabak (~250 g)". */
+  amount?: string
+  kcal: number
+  protein: number
+  carbs: number
+  fat: number
+}
+
+export interface Meal {
+  id: string
+  /** Öğünün yendiği gün, YYYY-MM-DD. */
+  date: string
+  /** Kaydedilme zamanı; gün içinde sıralamak için. */
+  at: string
+  name: string
+  items: MealItem[]
+  /** Küçük fotoğraf (JPEG data URL). */
+  photo?: string
+  /** Claude tahmin ettiyse ne kadar emin olduğu. */
+  confidence?: 'low' | 'medium' | 'high'
+  /** Claude'un tahminle ilgili notu. */
+  note?: string
+  /** Tahminin maliyeti, ABD doları. */
+  costUsd?: number
 }
 
 /** Koç sohbetinde bir mesaj. */
@@ -145,6 +188,8 @@ export interface Chat {
   entries: ChatEntry[]
   /** Claude'a en son gönderilen veri özeti; değişince yenisi eklenir. */
   lastContext?: string
+  /** Açılış ekranındaki "Koça sor" ile o günün antrenmanı için istenen plan. */
+  plan?: { date: string; weekNumber: number; dayIndex: number }
 }
 
 export const BODY_FIELDS = [

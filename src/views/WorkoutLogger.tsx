@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { db, newId } from '../db'
+import { CoachPlanCard } from '../components/CoachPlan'
 import { NumberInput } from '../components/NumberInput'
 import { RestTimer } from '../components/RestTimer'
 import { formatNumber } from '../lib/format'
@@ -7,6 +8,7 @@ import { TECHNIQUES } from '../data/gym'
 import { emptySet, parseRestSeconds, roundToPlate, warmupPlan } from '../lib/program'
 import { progressionAdvice } from '../lib/progression'
 import { loggedExerciseNames, previousPerformance } from '../lib/stats'
+import { useTodayPlan } from '../lib/usePlan'
 import { Prescription } from '../components/Prescription'
 import type { LoggedExercise, LoggedSet, Workout } from '../types'
 
@@ -23,6 +25,9 @@ export function WorkoutLogger({ initial, history }: Props) {
   const [newExercise, setNewExercise] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const firstRender = useRef(true)
+  const plan = useTodayPlan(
+    workout.weekNumber != null && workout.dayIndex != null ? { weekNumber: workout.weekNumber, dayIndex: workout.dayIndex } : undefined,
+  )
 
   // Her değişiklik anında cihaza yazılır; sayfa kapansa da kayıt kaybolmaz.
   useEffect(() => {
@@ -82,6 +87,8 @@ export function WorkoutLogger({ initial, history }: Props) {
           Bitir
         </button>
       </header>
+
+      {plan && <CoachPlanCard plan={plan} collapsed />}
 
       {workout.exercises.map((ex) => (
         <ExerciseCard

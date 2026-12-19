@@ -44,6 +44,9 @@ hesaplanmış ısınma ağırlığı (ör. %50, %70) ipucu olarak çıkar.
 - **Antrenman (açılış sayfası):** Bugünkü antrenman (programdaki sıradaki gün, ya da istediğin hafta/gün),
   her hareketin yanında ağırlık artırma notuyla. Altında vücut ağırlığı grafiği (son 4 haftadaki değişimle),
   bugünkü hareketlerin güç gelişimi ve haftalık özet (antrenman, set, hacim; son 8 haftanın set sayısı).
+  **Koça sor** düğmesi o günün antrenmanı için Claude'dan kısa bir plan ister (hareket başına hedef ağırlık ×
+  tekrar). Plan sayfanın başında ve antrenman sırasında katlanmış olarak görünür, Koç sekmesinde sohbet
+  olarak devam edilebilir. API anahtarı yoksa düğme Koç kurulumuna götürür.
 - **Antrenman ekranı:** Her egzersiz için hedef set, tekrar, RPE, dinlenme süresi, son set tekniği ve notlar
   görünür. Set başına kg, tekrar ve RPE girilir; geçen seferki değerler hem yazılı hem de kutuların içinde
   ipucu olarak çıkar. Boş bir seti işaretleyince ipucundaki değerle dolar. Set bitince dinlenme sayacı başlar.
@@ -61,12 +64,19 @@ hesaplanmış ısınma ağırlığı (ör. %50, %70) ipucu olarak çıkar.
   grafiği; boy girilince güncel FFMI değeri boy kutusunun yanında, FFMI grafiği de listede çıkar.
 - **Program:** Etkin programı seçme, haftaları ve günleri inceleme, başka bir programı JSON olarak içe aktarma.
   Ayrıca tüm verinin yedeğini indirme ve geri yükleme.
+- **Beslenme:** Öğün fotoğrafı (ve/veya kısa açıklama) Claude'a gider, Claude yiyecekleri, miktarları, kaloriyi
+  ve makroları (protein, karbonhidrat, yağ) tahmin eder; sonuç kaydetmeden önce düzeltilebilir. Elle giriş de
+  var. Günlük toplam hedefle karşılaştırılır (başlangıç hedefi 3.400 kcal, protein 130 g, karbonhidrat 520 g,
+  yağ 90 g; ayarlardan değişir). Kilo kuralı: öğün kaydı ve tartılarla 2 hafta boyunca haftada +0,25 kg'dan az
+  alındıysa günlük kaloriyi 250 artırmayı önerir (tek dokunuşla). Kreatin başlangıç günü girilince kilo
+  grafiklerinde işaretlenir ve kilo kuralı su tutma yüzünden ilk 2 hafta bekler.
 - **Koç:** Claude'la (Claude Haiku 5.5) sohbet. Claude son antrenmanları, hareket geçmişini, vücut ölçülerini,
-  programdaki sıradaki günü, uygulamanın ağırlık önerilerini ve salondaki aletleri görerek cevap verir.
+  beslenme kayıtlarını, programdaki sıradaki günü, uygulamanın ağırlık önerilerini ve salondaki aletleri
+  görerek cevap verir.
   Hazır sorular, önceki sohbetler, cevap başına tahmini maliyet ve Claude'a giden veri özetini görme var.
 - Çevrimdışı çalışır, ana ekrana eklenebilir.
 
-## Claude (Koç sekmesi)
+## Claude (Koç ve Beslenme)
 
 Uygulamanın sunucusu olmadığı için istekler telefondan doğrudan Claude API'sine gider ve kullanıcının
 **kendi API anahtarıyla** yapılır. Anahtar Claude Console'da (`platform.claude.com`) oluşturulur, Koç
@@ -74,8 +84,12 @@ sekmesinde bir kez girilir ve yalnızca o cihazın tarayıcı deposunda (`localS
 dosyasına ve GitHub'a girmez. Kullanım ücreti Anthropic'e ayrıca ödenir; Console'da aylık harcama sınırı
 koymak iyi olur.
 
-- Ortak katman `src/lib/claude.ts`: anahtarın saklanması, akışlı istek, maliyet hesabı ve Türkçe hata
-  mesajları. İleride yemek fotoğrafından kalori tahmini de bunu kullanacak.
+- Ortak katman `src/lib/claude.ts`: akışlı istek, JSON şemalı tek seferlik istek (structured outputs), maliyet
+  hesabı ve Türkçe hata mesajları. Anahtarın saklanması `src/lib/apiKey.ts`'te; açılış ekranı Claude
+  kütüphanesini yüklemeden anahtar var mı diye bakabilsin diye ayrı.
+- Yemek tahmini `src/lib/food.ts`: fotoğraf tarayıcıda uzun kenarı 1568 piksele küçültülür
+  (`src/lib/image.ts`), cevap JSON şemasıyla gelir. Fotoğraf başına yaklaşık 0,1 cent. Kayıtta yalnızca
+  küçük bir önizleme saklanır. Hesaplar ve kilo kuralı `src/lib/nutrition.ts`'te.
 - Koça giden veri özeti `src/lib/coachContext.ts`, talimatlar `src/lib/coach.ts`. Özet sohbetin başında ve
   kayıtlar değiştiğinde mesaja eklenir; talimatlar sohbet boyunca değişmez. Sohbetler IndexedDB'de
   (`chats` tablosu) tutulur ve Claude'un cevapları (düşünme blokları dahil) değiştirilmeden geri gönderilir.
@@ -166,4 +180,5 @@ taşıyabildiği için bloklar halinde ilerleyen programlar (ör. 12 haftalık, 
 - Ağırlık birimi kg, ölçüler cm.
 - Arayüz ve hareket notları Türkçe; egzersiz adları programdaki gibi İngilizce.
 - Kablo makinesinde tek kollu tutacak ve ayak bileği bandı olduğu varsayıldı.
-- Cihazlar arası eşitleme yok; veri taşımak için yedek dosyası kullanılır.
+- Cihazlar arası eşitleme yok; veri taşımak için yedek dosyası kullanılır (öğünler dahil; koç sohbetleri ve
+  API anahtarı yedeğe girmez).

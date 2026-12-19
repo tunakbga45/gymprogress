@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { LineChart } from '../components/LineChart'
 import { dayNumber, formatDate, formatNumber, formatShortDate } from '../lib/format'
+import { creatineMarkers } from '../lib/nutrition'
 import { exerciseHistory, loggedExerciseNames, nearestByDate } from '../lib/stats'
-import type { BodyEntry, Workout } from '../types'
+import type { BodyEntry, Settings, Workout } from '../types'
 
 type Metric = 'e1rm' | 'topWeight' | 'volume' | 'maxReps'
 const METRICS: Record<Metric, { label: string; unit: string }> = {
@@ -12,7 +13,7 @@ const METRICS: Record<Metric, { label: string; unit: string }> = {
   maxReps: { label: 'En çok tekrar', unit: 'tekrar' },
 }
 
-export function ProgressView({ workouts, body }: { workouts: Workout[]; body: BodyEntry[] }) {
+export function ProgressView({ workouts, body, settings }: { workouts: Workout[]; body: BodyEntry[]; settings?: Settings }) {
   const names = loggedExerciseNames(workouts)
   const [selected, setSelected] = useState<string | undefined>()
   const [metric, setMetric] = useState<Metric>('e1rm')
@@ -95,7 +96,7 @@ export function ProgressView({ workouts, body }: { workouts: Workout[]; body: Bo
           <p className="muted">Vücut sekmesinden kilonu girdikçe grafik oluşacak.</p>
         ) : (
           <>
-            <LineChart label="Kilo" unit="kg" points={weights} selected={day} onSelect={setDay} />
+            <LineChart label="Kilo" unit="kg" points={weights} markers={creatineMarkers(settings)} selected={day} onSelect={setDay} />
             {day && weighIn && (
               <p className="weigh-in">
                 <span>
