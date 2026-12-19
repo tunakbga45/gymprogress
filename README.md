@@ -61,7 +61,25 @@ hesaplanmış ısınma ağırlığı (ör. %50, %70) ipucu olarak çıkar.
   grafiği; boy girilince güncel FFMI değeri boy kutusunun yanında, FFMI grafiği de listede çıkar.
 - **Program:** Etkin programı seçme, haftaları ve günleri inceleme, başka bir programı JSON olarak içe aktarma.
   Ayrıca tüm verinin yedeğini indirme ve geri yükleme.
+- **Koç:** Claude'la (Claude Opus 5.5) sohbet. Claude son antrenmanları, hareket geçmişini, vücut ölçülerini,
+  programdaki sıradaki günü, uygulamanın ağırlık önerilerini ve salondaki aletleri görerek cevap verir.
+  Hazır sorular, önceki sohbetler, cevap başına tahmini maliyet ve Claude'a giden veri özetini görme var.
 - Çevrimdışı çalışır, ana ekrana eklenebilir.
+
+## Claude (Koç sekmesi)
+
+Uygulamanın sunucusu olmadığı için istekler telefondan doğrudan Claude API'sine gider ve kullanıcının
+**kendi API anahtarıyla** yapılır. Anahtar Claude Console'da (`platform.claude.com`) oluşturulur, Koç
+sekmesinde bir kez girilir ve yalnızca o cihazın tarayıcı deposunda (`localStorage`) tutulur: koda, yedek
+dosyasına ve GitHub'a girmez. Kullanım ücreti Anthropic'e ayrıca ödenir; Console'da aylık harcama sınırı
+koymak iyi olur.
+
+- Ortak katman `src/lib/claude.ts`: anahtarın saklanması, akışlı istek, maliyet hesabı ve Türkçe hata
+  mesajları. İleride yemek fotoğrafından kalori tahmini de bunu kullanacak.
+- Koça giden veri özeti `src/lib/coachContext.ts`, talimatlar `src/lib/coach.ts`. Özet sohbetin başında ve
+  kayıtlar değiştiğinde mesaja eklenir; talimatlar sohbet boyunca değişmez. Sohbetler IndexedDB'de
+  (`chats` tablosu) tutulur ve Claude'un cevapları (düşünme blokları dahil) değiştirilmeden geri gönderilir.
+- İstekler önbellek (prompt caching) kullanır; aynı sohbette art arda sorulan sorular daha ucuzdur.
 
 ## Çalıştırma
 

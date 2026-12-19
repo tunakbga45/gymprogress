@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { db } from './db'
 import { ensureBuiltinPrograms } from './data/programs'
 import { clearDemo } from './lib/demo'
@@ -9,12 +9,16 @@ import { ProgramView } from './views/ProgramView'
 import { ProgressView } from './views/ProgressView'
 import { TodayView } from './views/TodayView'
 
+// Koç ekranı Claude kütüphanesini de getirdiği için ayrı yüklenir; diğer sekmeler hızlı açılsın.
+const CoachView = lazy(() => import('./views/CoachView').then((m) => ({ default: m.CoachView })))
+
 const TABS = [
   { id: 'today', label: 'Antrenman', icon: '🏋️' },
   { id: 'history', label: 'Geçmiş', icon: '🗓️' },
   { id: 'progress', label: 'İlerleme', icon: '📈' },
   { id: 'body', label: 'Vücut', icon: '📏' },
   { id: 'program', label: 'Program', icon: '📋' },
+  { id: 'coach', label: 'Koç', icon: '💬' },
 ] as const
 
 type Tab = (typeof TABS)[number]['id']
@@ -80,8 +84,12 @@ export default function App() {
           <ProgressView workouts={workouts} body={body} />
         ) : tab === 'body' ? (
           <BodyView body={body} heightCm={settings?.heightCm} />
-        ) : (
+        ) : tab === 'program' ? (
           <ProgramView programs={programs} activeId={program?.id} hasDemo={hasDemo} />
+        ) : (
+          <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
+            <CoachView workouts={workouts} body={body} program={program} settings={settings} />
+          </Suspense>
         )}
       </main>
       <nav className="tabs" aria-label="Bölümler">

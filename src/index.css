@@ -240,7 +240,7 @@ details > summary {
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface);
   border-top: 1px solid var(--border);
@@ -896,4 +896,255 @@ details > summary {
   color: var(--accent-text);
   border-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
   min-height: 32px;
+}
+
+/* ---------- Koç ---------- */
+
+.coach-model {
+  margin: 0 4px;
+}
+
+.error-text {
+  color: var(--danger);
+}
+
+.center {
+  text-align: center;
+}
+
+.key-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.key-setup p {
+  margin: 0;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+a {
+  color: var(--accent);
+}
+
+.coach-intro p {
+  margin-top: 0;
+}
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.suggestions button {
+  text-align: left;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.msg.user {
+  align-items: flex-end;
+}
+
+.msg.assistant {
+  align-items: flex-start;
+}
+
+.bubble {
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.msg.user .bubble {
+  max-width: 85%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+}
+
+.msg.assistant .bubble {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.meta {
+  margin: 0 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.meta:empty {
+  display: none;
+}
+
+.msg-error {
+  max-width: 85%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.msg-error p {
+  margin: 0;
+}
+
+.md p {
+  margin: 0 0 0.6rem;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md ul,
+.md ol {
+  margin: 0 0 0.6rem;
+  padding-left: 1.3rem;
+}
+
+.md li + li {
+  margin-top: 4px;
+}
+
+.md .md-h {
+  font-weight: 700;
+}
+
+.thinking {
+  margin: 0;
+  color: var(--muted);
+}
+
+.dots::after {
+  content: '';
+  animation: dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes dots {
+  0% {
+    content: '';
+  }
+  25% {
+    content: '.';
+  }
+  50% {
+    content: '..';
+  }
+  75% {
+    content: '...';
+  }
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 10px;
+}
+
+.composer textarea {
+  flex: 1 1 auto;
+  resize: none;
+  /* 16 px'ten küçük yazıda iPhone odaklanınca ekranı büyütür. */
+  font-size: 16px;
+}
+
+.past-chats ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.past-chats li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.past-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  padding: 6px 8px;
+  font-weight: 500;
+}
+
+.past-open span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.settings-body > p {
+  margin: 0;
+}
+
+.settings-body > button {
+  align-self: flex-start;
+}
+
+.settings-body h3 {
+  margin-top: 10px;
+}
+
+.coach-settings .key-setup {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.context-preview {
+  margin: 8px 0 0;
+  padding: 10px;
+  max-height: 360px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }

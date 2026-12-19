@@ -1,3 +1,5 @@
+import type Anthropic from '@anthropic-ai/sdk'
+
 // Veri modeli. Program yapısı, haftalara ve günlere bölünmüş, her egzersizin
 // set/tekrar/RPE/dinlenme hedefi olan programları (ör. blok halinde ilerleyen
 // 12 haftalık programlar) taşıyabilecek şekilde tasarlandı.
@@ -108,6 +110,41 @@ export interface Settings {
   activeProgramId?: string
   /** FFMI hesabı için boy. */
   heightCm?: number
+  /** Koça kendinden bahsettiğin not: yaş, hedef, sakatlık vb. */
+  coachNotes?: string
+}
+
+/** Koç sohbetinde bir mesaj. */
+export interface ChatEntry {
+  role: 'user' | 'assistant'
+  /**
+   * Claude API'ye giden içerik bloklarının JSON hali. Cevaplarda thinking
+   * blokları da dahil olduğu gibi saklanır, çünkü sonraki isteklerde
+   * değiştirilmeden geri gönderilmeleri gerekir.
+   */
+  content: Anthropic.Beta.BetaContentBlockParam[]
+  /** Ekranda gösterilen metin. */
+  text: string
+  at: string
+  /** Bu mesajla birlikte Claude'a güncel veriler gönderildi. */
+  withData?: boolean
+  /** Cevabın tahmini maliyeti, ABD doları. */
+  costUsd?: number
+  /** Cevap durduruldu ya da yarıda kesildi. */
+  cut?: boolean
+  /** Bu soruya cevap alınamadı; gösterilecek hata. */
+  error?: string
+}
+
+export interface Chat {
+  id: string
+  createdAt: string
+  updatedAt: string
+  /** İlk sorudan alınan başlık. */
+  title: string
+  entries: ChatEntry[]
+  /** Claude'a en son gönderilen veri özeti; değişince yenisi eklenir. */
+  lastContext?: string
 }
 
 export const BODY_FIELDS = [
