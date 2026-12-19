@@ -1,0 +1,84 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
+import { db } from './db'
+import { BodyView } from './views/BodyView'
+import { HistoryView } from './views/HistoryView'
+import { ProgramView } from './views/ProgramView'
+import { ProgressView } from './views/ProgressView'
+import { TodayView } from './views/TodayView'
+
+const TABS = [
+  { id: 'today', label: 'Antrenman', icon: '🏋️' },
+  { id: 'history', label: 'Geçmiş', icon: '🗓️' },
+  { id: 'progress', label: 'İlerleme', icon: '📈' },
+  { id: 'body', label: 'Vücut', icon: '📏' },
+  { id: 'program', label: 'Program', icon: '📋' },
+] as const
+
+type Tab = (typeof TABS)[number]['id']
+
+function tabFromHash(): Tab {
+  const id = window.location.hash.slice(1)
+  return TABS.some((t) => t.id === id) ? (id as Tab) : 'today'
+}
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>(tabFromHash)
+  const workouts = useLiveQuery(() => db.workouts.toArray(), [])
+  const body = useLiveQuery(() => db.body.toArray(), [])
+  const programs = useLiveQuery(() => db.programs.toArray(), [])
+  const settings = useLiveQuery(() => db.settings.get('settings'), [])
+
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const go = (t: Tab) => {
+    window.location.hash = t
+    setTab(t)
+    window.scrollTo(0, 0)
+  }
+
+  const loading = !workouts || !body || !programs
+  const program = programs?.find((p) => p.id === settings?.activeProgramId) ?? programs?.[0]
+  const current = TABS.find((t) => t.id === tab)!
+
+  return (
+    <div className="app">
+      <header className="top">
+        <h1>{current.label}</h1>
+      </header>
+      <main>
+        {loading ? (
+          <p className="muted">Yükleniyor…</p>
+        ) : tab === 'today' ? (
+          <TodayView workouts={workouts} program={program} onGoTo={go} />
+        ) : tab === 'history' ? (
+          <HistoryView workouts={workouts} />
+        ) : tab === 'progress' ? (
+          <ProgressView workouts={workouts} body={body} />
+        ) : tab === 'body' ? (
+          <BodyView body={body} />
+        ) : (
+          <ProgramView programs={programs} activeId={program?.id} />
+        )}
+      </main>
+      <nav className="tabs" aria-label="Bölümler">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={t.id === tab ? 'on' : ''}
+            aria-current={t.id === tab ? 'page' : undefined}
+            onClick={() => go(t.id)}
+          >
+            <span aria-hidden="true">{t.icon}</span>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  )
+}
