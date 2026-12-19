@@ -155,6 +155,8 @@ export interface Meal {
   note?: string
   /** Tahminin maliyeti, ABD doları. */
   costUsd?: number
+  /** Uygulamayı denemek için üretilen kayıt; tek dokunuşla silinebilir. */
+  demo?: boolean
 }
 
 /** Koç sohbetinde bir mesaj. */

@@ -10,7 +10,7 @@ import {
   CARBS_STEP,
   DEFAULT_TARGETS,
   KCAL_STEP,
-  RULE_DAYS,
+  RULE_LOOKBACK,
   addDays,
   kcalText,
   macroKcal,
@@ -43,7 +43,7 @@ export function NutritionView({ body, settings, onGoTo }: Props) {
   const [date, setDate] = useState(today)
   const [draft, setDraft] = useState<Draft | null>(null)
   const meals = useLiveQuery(() => db.meals.where('date').equals(date).sortBy('at'), [date])
-  const recent = useLiveQuery(() => db.meals.where('date').aboveOrEqual(addDays(today, -RULE_DAYS)).toArray(), [today])
+  const recent = useLiveQuery(() => db.meals.where('date').aboveOrEqual(addDays(today, -RULE_LOOKBACK)).toArray(), [today])
   const targets = targetsOf(settings)
   const totals = sumItems((meals ?? []).map(mealTotals))
 
@@ -129,18 +129,24 @@ function TotalsCard({ totals, targets }: { totals: Totals; targets: NutritionTar
 function RuleCard({ body, meals, settings, today }: { body: BodyEntry[]; meals: Meal[]; settings?: Settings; today: string }) {
   const targets = targetsOf(settings)
   const rule = weightRule({ body, meals, settings, today })
+  // Hedef gerçek bir ayar; deneme verisine bakarak değiştirilmesin (deneme verisi silinince geri dönmez).
+  const demo = body.some((b) => b.demo) || meals.some((m) => m.demo)
   return (
     <section className={`card rule ${rule.kind}`}>
-      <p className="eyebrow">Kilo kuralı</p>
+      <p className="eyebrow">Kilo kuralı{demo ? ' · deneme verisi' : ''}</p>
       <p>{ruleText(rule, targets)}</p>
       {rule.kind === 'increase' && (
-        <button
-          type="button"
-          className="primary small"
-          onClick={() => updateSettings({ nutritionTargets: rule.next, targetsChangedAt: today })}
-        >
-          Hedefi {kcalText(rule.next.kcal)} yap (karbonhidrat +{CARBS_STEP} g)
-        </button>
+        <>
+          <button
+            type="button"
+            className="primary small"
+            disabled={demo}
+            onClick={() => updateSettings({ nutritionTargets: rule.next, targetsChangedAt: today })}
+          >
+            Hedefi {kcalText(rule.next.kcal)} yap (karbonhidrat +{CARBS_STEP} g)
+          </button>
+          {demo && <p className="muted small-text">Deneme verisi yüklüyken düğme kapalı; gerçek hedefin değişmesin.</p>}
+        </>
       )}
     </section>
   )

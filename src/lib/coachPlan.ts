@@ -4,7 +4,7 @@ import { userContent } from './coach'
 import { buildCoachContext } from './coachContext'
 import { runChat, setLastError } from './coachRun'
 import { todayLocal } from './format'
-import { RULE_DAYS, addDays } from './nutrition'
+import { RULE_LOOKBACK, addDays } from './nutrition'
 import { findDay, nextDay, type DayRef } from './program'
 
 // Açılış ekranındaki "Koça sor": o günün antrenmanı için kısa plan. Normal bir
@@ -22,7 +22,7 @@ export async function askTodayPlan(apiKey: string, day: DayRef): Promise<string 
     db.body.toArray(),
     db.programs.toArray(),
     db.settings.get('settings'),
-    db.meals.where('date').aboveOrEqual(addDays(todayLocal(), -RULE_DAYS)).toArray(),
+    db.meals.where('date').aboveOrEqual(addDays(todayLocal(), -RULE_LOOKBACK)).toArray(),
   ])
   const program = programs.find((p) => p.id === settings?.activeProgramId) ?? programs[0]
   const found = program ? findDay(program, day) : undefined

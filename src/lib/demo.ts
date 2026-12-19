@@ -1,10 +1,12 @@
 import { db, type GymDB } from '../db'
 import type { BodyEntry, ExercisePrescription, LoggedSet, Program, Workout } from '../types'
+import { buildDemoMeals } from './demoMeals'
 import { parseWarmupCount, roundToPlate, warmupPlan } from './program'
 
 // Uygulamayı dolu görmek için deneme verisi: programın ilk N haftası,
-// haftada 5 antrenman, ve haftalık vücut ölçüleri. Tüm kayıtlar demo: true
-// taşır ve clearDemo ile gerçek kayıtlara dokunmadan silinir.
+// haftada 5 antrenman, haftalık vücut ölçüleri, haftada iki tartı ve her günün
+// öğünleri. Tüm kayıtlar demo: true taşır ve clearDemo ile gerçek kayıtlara
+// dokunmadan silinir.
 
 export const DEMO_WEEKS = 10
 
@@ -170,24 +172,45 @@ export function buildDemoData(program: Program, today = new Date(), weeks = DEMO
     body.push(entry)
   })
 
-  return { workouts, body }
+  // Haftada ikinci tartı (perşembe) ve bu haftanın tartıları: kilo kuralı haftada
+  // 1-2 tartıyla çalışır. Ayrı rastgele dizi; yukarıdaki veriler değişmesin.
+  const rnd2 = random(20261220)
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  for (let wi = 0; wi <= weeks; wi++) {
+    for (const offset of wi < weeks ? [3] : [0, 3]) {
+      const date = new Date(start)
+      date.setDate(date.getDate() + wi * 7 + offset)
+      if (date > end) continue
+      body.push({
+        id: `demo-weigh-${wi}-${offset}`,
+        date: localDate(date),
+        weight: Math.round((57.6 + 0.14 * (wi + offset / 7) + (rnd2() - 0.5) * 0.4) * 10) / 10,
+        demo: true,
+      })
+    }
+  }
+
+  const meals = buildDemoMeals(start, today, random(20261221))
+  return { workouts, body, meals }
 }
 
 /** Deneme verisini ekler; önceden eklenmişse yenisiyle değiştirir. */
 export async function loadDemo(program: Program, database: GymDB = db) {
-  const { workouts, body } = buildDemoData(program)
-  await database.transaction('rw', database.workouts, database.body, async () => {
+  const { workouts, body, meals } = buildDemoData(program)
+  await database.transaction('rw', database.workouts, database.body, database.meals, async () => {
     await clearDemo(database)
     await database.workouts.bulkPut(workouts)
     await database.body.bulkPut(body)
+    await database.meals.bulkPut(meals)
   })
-  return { workouts: workouts.length, body: body.length }
+  return { workouts: workouts.length, body: body.length, meals: meals.length }
 }
 
 /** Yalnızca deneme kayıtlarını siler. */
 export async function clearDemo(database: GymDB = db) {
-  await database.transaction('rw', database.workouts, database.body, async () => {
+  await database.transaction('rw', database.workouts, database.body, database.meals, async () => {
     await database.workouts.bulkDelete(await database.workouts.filter((w) => w.demo === true).primaryKeys())
     await database.body.bulkDelete(await database.body.filter((b) => b.demo === true).primaryKeys())
+    await database.meals.bulkDelete(await database.meals.filter((m) => m.demo === true).primaryKeys())
   })
 }
