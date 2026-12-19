@@ -1,5 +1,5 @@
 import { Dexie, type EntityTable } from 'dexie'
-import type { BodyEntry, Program, Settings, Workout } from './types'
+import type { BodyEntry, Chat, Program, Settings, Workout } from './types'
 
 // Tüm veriler tarayıcının IndexedDB'sinde, yani yalnızca bu cihazda tutulur.
 export class GymDB extends Dexie {
@@ -7,6 +7,7 @@ export class GymDB extends Dexie {
   workouts!: EntityTable<Workout, 'id'>
   body!: EntityTable<BodyEntry, 'id'>
   settings!: EntityTable<Settings, 'key'>
+  chats!: EntityTable<Chat, 'id'>
 
   constructor(name = 'gymprogress') {
     super(name)
@@ -15,6 +16,10 @@ export class GymDB extends Dexie {
       workouts: 'id, startedAt, finishedAt, programId',
       body: 'id, date',
       settings: 'key',
+    })
+    // 2: Koç sohbetleri.
+    this.version(2).stores({
+      chats: 'id, updatedAt',
     })
   }
 }

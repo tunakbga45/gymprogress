@@ -12,6 +12,33 @@
 // wheel, hack squat, seated leg curl, calf makineleri, göğüs press / row /
 // shrug / crunch makineleri, hip abduction / adduction makineleri, T-bar row, GHD.
 
+/** Salondaki aletler; koça verilen bilgi için. */
+export const GYM_EQUIPMENT = [
+  'bench press istasyonu',
+  'düz ve ayarlı sehpalar',
+  'dambıl rafı',
+  'Smith machine',
+  'çok istasyonlu kablo makinesi (düz bar, ortası dönen düz bar, V-bar, halat aparatları)',
+  'power rack',
+  'barfiks/dips istasyonu ve ağırlık kemeri',
+  'lat pulldown / oturarak row makinesi',
+  'dips sehpası',
+  'hip thrust makinesi',
+  'shoulder press makinesi',
+  'pec deck',
+  'hyperextension sehpası',
+  'oturarak leg press',
+  'lying leg curl',
+  'leg extension',
+  'EZ bar',
+  'calf raise için basamak',
+  'kondisyon bisikleti, kürek makinesi, koşu bandı',
+]
+
+/** Salonda olmadığı bilinen ya da varsayılan aletler. */
+export const GYM_MISSING =
+  'Kesin yok: preacher sehpası. Listede olmadığı için yok sayılanlar: ab wheel, hack squat, seated leg curl, calf makineleri, göğüs press / row / shrug / crunch makineleri, hip abduction / adduction makineleri, T-bar row, GHD.'
+
 export interface GymSwap {
   /** Yerine yapılacak hareket. */
   use: string
