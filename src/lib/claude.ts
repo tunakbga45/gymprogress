@@ -1,10 +1,11 @@
 import Anthropic from '@anthropic-ai/sdk'
 
+export { deleteApiKey, formatUsd, getApiKey, maskKey, saveApiKey } from './apiKey'
+
 // Claude bağlantısı. Uygulamanın sunucusu yok: istekler telefondan doğrudan
 // Anthropic'e gider ve kullanıcının kendi API anahtarıyla yapılır. Anahtar
-// yalnızca bu cihazda, tarayıcının localStorage'ında durur; koda, yedeğe ya da
-// GitHub'a hiç girmez. Koç sohbeti ve ileride yemek fotoğrafından kalori
-// tahmini aynı katmanı kullanır.
+// yalnızca bu cihazda durur (bkz. apiKey.ts); koda, yedeğe ya da GitHub'a hiç
+// girmez. Koç sohbeti ve yemek fotoğrafından kalori tahmini aynı katmanı kullanır.
 
 export const MODEL = 'claude-haiku-5-5'
 export const MODEL_NAME = 'Claude Haiku 5.5'
@@ -16,29 +17,6 @@ export const MODEL_NAME = 'Claude Haiku 5.5'
 const PRICE = { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 }
 const LONG_PRICE = { input: 0.5, cacheWrite: 0.625, cacheRead: 0.05, output: 2.5 }
 const LONG_PROMPT = 100_000
-
-const KEY_STORAGE = 'gymprogress.claudeApiKey'
-
-export function getApiKey(): string | undefined {
-  try {
-    return localStorage.getItem(KEY_STORAGE) ?? undefined
-  } catch {
-    return undefined
-  }
-}
-
-export function saveApiKey(key: string) {
-  localStorage.setItem(KEY_STORAGE, key)
-}
-
-export function deleteApiKey() {
-  localStorage.removeItem(KEY_STORAGE)
-}
-
-/** Ekranda gösterilecek kısaltılmış anahtar: "sk-ant-…a1b2". */
-export function maskKey(key: string): string {
-  return `${key.slice(0, 7)}…${key.slice(-4)}`
-}
 
 function client(apiKey: string) {
   // Tarayıcıdan doğrudan istek için gerekli. Anahtar sayfanın kodunda değil,
@@ -59,11 +37,6 @@ export function costUsd(u: Usage): number {
   const read = u.cache_read_input_tokens ?? 0
   const price = u.input_tokens + write + read > LONG_PROMPT ? LONG_PRICE : PRICE
   return (u.input_tokens * price.input + write * price.cacheWrite + read * price.cacheRead + u.output_tokens * price.output) / 1_000_000
-}
-
-export function formatUsd(usd: number): string {
-  const digits = usd < 0.01 ? 4 : usd < 0.1 ? 3 : 2
-  return `$${usd.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: digits })}`
 }
 
 /**
@@ -126,6 +99,52 @@ export async function askClaude({ apiKey, system, messages, onText, signal }: As
     stopReason: message.stop_reason,
     costUsd: costUsd(message.usage),
   }
+}
+
+export interface JsonOptions {
+  apiKey: string
+  system: string
+  content: Anthropic.ContentBlockParam[]
+  /** Cevabın uyacağı JSON şeması (tüm alanlar zorunlu, additionalProperties: false). */
+  schema: Record<string, unknown>
+  effort?: 'low' | 'medium' | 'high'
+  signal?: AbortSignal
+}
+
+export interface JsonResult {
+  /** Şemaya uyan cevap; Claude reddettiyse ya da cevap yarım kaldıysa null. */
+  data: unknown
+  stopReason: Anthropic.StopReason | null
+  costUsd: number
+}
+
+/** Tek seferlik soru; cevap verilen JSON şemasına uygun gelir (structured outputs). */
+export async function askJson({ apiKey, system, content, schema, effort = 'low', signal }: JsonOptions): Promise<JsonResult> {
+  const message = await client(apiKey).messages.create(
+    {
+      model: MODEL,
+      max_tokens: 8000,
+      thinking: { type: 'adaptive' },
+      output_config: { effort, format: { type: 'json_schema', schema } },
+      system,
+      messages: [{ role: 'user', content }],
+    },
+    { signal },
+  )
+  const text = message.content
+    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+    .map((b) => b.text)
+    .join('')
+  let data: unknown = null
+  // Ret ya da token sınırı yarım JSON bırakabilir; yalnızca tamamlanmış cevap okunur.
+  if (message.stop_reason === 'end_turn') {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = null
+    }
+  }
+  return { data, stopReason: message.stop_reason, costUsd: costUsd(message.usage) }
 }
 
 export function isAbort(error: unknown): boolean {

@@ -6,7 +6,9 @@ import { MODEL_NAME, checkApiKey, deleteApiKey, errorMessage, formatUsd, getApiK
 import { SUGGESTIONS, chatTitle, userContent } from '../lib/coach'
 import { getRun, runChat, setLastError, stopRun, subscribeRun } from '../lib/coachRun'
 import { buildCoachContext } from '../lib/coachContext'
-import { formatDate } from '../lib/format'
+import { formatDate, todayLocal } from '../lib/format'
+import { RULE_DAYS, addDays } from '../lib/nutrition'
+import { clearChatToOpen, peekChatToOpen } from '../lib/runStore'
 import type { BodyEntry, Chat, ChatEntry, Program, Settings, Workout } from '../types'
 
 interface Props {
@@ -110,8 +112,11 @@ interface ChatProps extends Props {
 
 function CoachChat({ workouts, body, program, settings, apiKey, onKeyChange }: ChatProps) {
   const chats = useLiveQuery(() => db.chats.orderBy('updatedAt').reverse().toArray(), [])
+  const meals = useLiveQuery(() => db.meals.where('date').aboveOrEqual(addDays(todayLocal(), -RULE_DAYS)).toArray(), [])
   // undefined: en son sohbet, null: yeni (henüz kaydedilmemiş) sohbet.
-  const [chatId, setChatId] = useState<string | null>()
+  // Açılış ekranındaki "Koç'ta devam et" belli bir sohbeti açtırabilir.
+  const [chatId, setChatId] = useState<string | null | undefined>(peekChatToOpen)
+  useEffect(() => clearChatToOpen(), [])
   const [draft, setDraft] = useState('')
   const streaming = useSyncExternalStore(subscribeRun, getRun)
   const endRef = useRef<HTMLDivElement>(null)
@@ -134,7 +139,7 @@ function CoachChat({ workouts, body, program, settings, apiKey, onKeyChange }: C
     if (!q || busy) return
     const now = new Date()
     const at = now.toISOString()
-    const context = buildCoachContext({ workouts, body, program, settings, now })
+    const context = buildCoachContext({ workouts, body, program, settings, meals, now })
     const base: Chat = chat ?? { id: newId(), createdAt: at, updatedAt: at, title: chatTitle(q), entries: [] }
     const withData = context !== base.lastContext
     const entry: ChatEntry = {
@@ -259,7 +264,7 @@ function CoachChat({ workouts, body, program, settings, apiKey, onKeyChange }: C
         settings={settings}
         apiKey={apiKey}
         onKeyChange={onKeyChange}
-        context={() => buildCoachContext({ workouts, body, program, settings, now: new Date() })}
+        context={() => buildCoachContext({ workouts, body, program, settings, meals, now: new Date() })}
         totalCost={(chats ?? []).reduce((sum, c) => sum + c.entries.reduce((s, e) => s + (e.costUsd ?? 0), 0), 0)}
       />
     </div>

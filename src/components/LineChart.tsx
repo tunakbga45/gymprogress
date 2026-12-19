@@ -7,6 +7,12 @@ export interface ChartPoint {
   value: number
 }
 
+/** Grafikte dikey kesik çizgiyle gösterilen gün, ör. kreatin başlangıcı. */
+export interface ChartMarker {
+  date: string
+  label: string
+}
+
 interface Props {
   points: ChartPoint[]
   unit?: string
@@ -19,13 +25,14 @@ interface Props {
    */
   selected?: string | null
   onSelect?: (date: string | null) => void
+  markers?: ChartMarker[]
 }
 
 const W = 320
 const PAD = { top: 22, right: 14, bottom: 22, left: 40 }
 
 /** Bağımlılıksız, küçük bir SVG çizgi grafik. Parmakla dokununca ya da kaydırınca o günün değerini gösterir. */
-export function LineChart({ points, unit = '', label, compact, selected, onSelect }: Props) {
+export function LineChart({ points, unit = '', label, compact, selected, onSelect, markers = [] }: Props) {
   const [own, setOwn] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   if (points.length === 0) return <p className="muted">Henüz veri yok.</p>
@@ -47,7 +54,10 @@ export function LineChart({ points, unit = '', label, compact, selected, onSelec
   const digits = span < 5 ? 1 : 0
   const times = points.map((p) => toDate(p.date).getTime())
   const t0 = Math.min(...times)
-  const t1 = Math.max(...times)
+  // İlk ölçümden önceki işaretler gösterilmez; son ölçümden sonrakiler için eksen uzar.
+  const shown = markers.map((m) => ({ ...m, t: toDate(m.date).getTime() })).filter((m) => m.t >= t0)
+  const t1 = Math.max(...times, ...shown.map((m) => m.t))
+  const endDate = shown.reduce((d, m) => (m.date > d ? m.date : d), points[points.length - 1].date)
   const x = (t: number) => (t1 === t0 ? (PAD.left + W - PAD.right) / 2 : PAD.left + ((t - t0) / (t1 - t0)) * (W - PAD.left - PAD.right))
   const y = (v: number) => PAD.top + (1 - (v - min) / (max - min)) * (H - PAD.top - PAD.bottom)
   const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(times[i]).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')
@@ -121,6 +131,18 @@ export function LineChart({ points, unit = '', label, compact, selected, onSelec
             </text>
           </g>
         ))}
+        {shown.map((m) => {
+          const mx = x(m.t)
+          const right = mx > W - PAD.right - 60
+          return (
+            <g key={m.date + m.label} className="marker">
+              <line x1={mx} x2={mx} y1={PAD.top - 6} y2={H - PAD.bottom} />
+              <text x={right ? mx - 4 : mx + 4} y={PAD.top - 9} textAnchor={right ? 'end' : 'start'}>
+                {m.label}
+              </text>
+            </g>
+          )
+        })}
         {point && <line x1={px} x2={px} y1={PAD.top - 8} y2={H - PAD.bottom} className="cursor" />}
         <path d={path} className="line" />
         {points.map((p, i) => (
@@ -134,9 +156,9 @@ export function LineChart({ points, unit = '', label, compact, selected, onSelec
         <text x={PAD.left} y={H - 6} className="axis">
           {formatShortDate(first.date)}
         </text>
-        {points.length > 1 && (
+        {endDate !== first.date && (
           <text x={W - PAD.right} y={H - 6} textAnchor="end" className="axis">
-            {formatShortDate(last.date)}
+            {formatShortDate(endDate)}
           </text>
         )}
       </svg>

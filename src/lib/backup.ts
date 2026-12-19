@@ -1,7 +1,8 @@
 import { db, newId, type GymDB } from '../db'
-import type { BodyEntry, ExercisePrescription, Program, ProgramDay, ProgramWeek, Settings, Workout } from '../types'
+import type { BodyEntry, ExercisePrescription, Meal, Program, ProgramDay, ProgramWeek, Settings, Workout } from '../types'
 
-export const BACKUP_VERSION = 1
+// 2: öğünler (meals) eklendi. Eski yedekler de yüklenebilir.
+export const BACKUP_VERSION = 2
 
 export interface Backup {
   app: 'gymprogress'
@@ -11,6 +12,7 @@ export interface Backup {
   workouts: Workout[]
   body: BodyEntry[]
   settings: Settings[]
+  meals?: Meal[]
 }
 
 export async function exportBackup(database: GymDB = db): Promise<Backup> {
@@ -22,6 +24,7 @@ export async function exportBackup(database: GymDB = db): Promise<Backup> {
     workouts: await database.workouts.toArray(),
     body: await database.body.toArray(),
     settings: await database.settings.toArray(),
+    meals: await database.meals.toArray(),
   }
 }
 
@@ -34,12 +37,14 @@ export async function restoreBackup(data: unknown, database: GymDB = db): Promis
   if ((b.version ?? 0) > BACKUP_VERSION) {
     throw new Error('Bu yedek uygulamanın daha yeni bir sürümünden. Önce uygulamayı güncelle.')
   }
-  await database.transaction('rw', [database.programs, database.workouts, database.body, database.settings], async () => {
-    await Promise.all([database.programs.clear(), database.workouts.clear(), database.body.clear(), database.settings.clear()])
+  const tables = [database.programs, database.workouts, database.body, database.settings, database.meals]
+  await database.transaction('rw', tables, async () => {
+    await Promise.all(tables.map((t) => t.clear()))
     await database.programs.bulkPut(b.programs!)
     await database.workouts.bulkPut(b.workouts!)
     await database.body.bulkPut(b.body ?? [])
     await database.settings.bulkPut(b.settings ?? [])
+    await database.meals.bulkPut(b.meals ?? [])
   })
 }
 

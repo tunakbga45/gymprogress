@@ -2,31 +2,9 @@ import { db } from '../db'
 import type { Chat, ChatEntry } from '../types'
 import { askClaude, errorMessage, isAbort } from './claude'
 import { COACH_SYSTEM, toApiMessages } from './coach'
+import { beginRun, endRun, updateRun } from './runStore'
 
-// Süren Claude isteği. Ekranın dışında tutulur ki başka sekmeye geçince cevap
-// yarıda kalmasın; Koç sekmesine dönünce kaldığı yerden görünür.
-
-export type RunState = { chatId: string; text: string } | null
-
-let state: RunState = null
-let controller: AbortController | null = null
-const listeners = new Set<() => void>()
-
-function set(next: RunState) {
-  state = next
-  listeners.forEach((l) => l())
-}
-
-export function subscribeRun(listener: () => void) {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
-
-export const getRun = () => state
-
-export function stopRun() {
-  controller?.abort()
-}
+export { getRun, stopRun, subscribeRun } from './runStore'
 
 /** Son mesaja (kullanıcının sorusu) hata yazar ya da hatayı kaldırır. */
 export function setLastError(c: Chat, error: string | undefined): Chat {
@@ -37,10 +15,8 @@ export function setLastError(c: Chat, error: string | undefined): Chat {
 
 /** Sohbetin son sorusunu Claude'a gönderir ve cevabı sohbete ekler. */
 export async function runChat(apiKey: string, c: Chat): Promise<void> {
-  if (state) return
-  const own = new AbortController()
-  controller = own
-  set({ chatId: c.id, text: '' })
+  const own = beginRun(c.id)
+  if (!own) return
   let partial = ''
   const append = (entry: ChatEntry) => db.chats.put({ ...c, entries: [...c.entries, entry], updatedAt: entry.at })
   try {
@@ -51,7 +27,7 @@ export async function runChat(apiKey: string, c: Chat): Promise<void> {
       signal: own.signal,
       onText: (delta) => {
         partial += delta
-        set({ chatId: c.id, text: partial })
+        updateRun(c.id, partial)
       },
     })
     if (result.stopReason === 'refusal') {
@@ -75,7 +51,6 @@ export async function runChat(apiKey: string, c: Chat): Promise<void> {
       await db.chats.put(setLastError(c, errorMessage(e)))
     }
   } finally {
-    controller = null
-    set(null)
+    endRun()
   }
 }

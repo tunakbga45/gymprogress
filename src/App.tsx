@@ -9,14 +9,16 @@ import { ProgramView } from './views/ProgramView'
 import { ProgressView } from './views/ProgressView'
 import { TodayView } from './views/TodayView'
 
-// Koç ekranı Claude kütüphanesini de getirdiği için ayrı yüklenir; diğer sekmeler hızlı açılsın.
+// Koç ve Beslenme ekranları Claude kütüphanesini de getirdiği için ayrı yüklenir; diğer sekmeler hızlı açılsın.
 const CoachView = lazy(() => import('./views/CoachView').then((m) => ({ default: m.CoachView })))
+const NutritionView = lazy(() => import('./views/NutritionView').then((m) => ({ default: m.NutritionView })))
 
 const TABS = [
   { id: 'today', label: 'Antrenman', icon: '🏋️' },
   { id: 'history', label: 'Geçmiş', icon: '🗓️' },
   { id: 'progress', label: 'İlerleme', icon: '📈' },
   { id: 'body', label: 'Vücut', icon: '📏' },
+  { id: 'nutrition', label: 'Beslenme', icon: '🍽️' },
   { id: 'program', label: 'Program', icon: '📋' },
   { id: 'coach', label: 'Koç', icon: '💬' },
 ] as const
@@ -77,13 +79,17 @@ export default function App() {
         {loading ? (
           <p className="muted">Yükleniyor…</p>
         ) : tab === 'today' ? (
-          <TodayView workouts={workouts} body={body} program={program} onGoTo={go} />
+          <TodayView workouts={workouts} body={body} program={program} settings={settings} onGoTo={go} />
         ) : tab === 'history' ? (
           <HistoryView workouts={workouts} />
         ) : tab === 'progress' ? (
-          <ProgressView workouts={workouts} body={body} />
+          <ProgressView workouts={workouts} body={body} settings={settings} />
         ) : tab === 'body' ? (
-          <BodyView body={body} heightCm={settings?.heightCm} />
+          <BodyView body={body} settings={settings} />
+        ) : tab === 'nutrition' ? (
+          <Suspense fallback={<p className="muted">Yükleniyor…</p>}>
+            <NutritionView body={body} settings={settings} onGoTo={go} />
+          </Suspense>
         ) : tab === 'program' ? (
           <ProgramView programs={programs} activeId={program?.id} hasDemo={hasDemo} />
         ) : (

@@ -1,40 +1,53 @@
 import { useState } from 'react'
 import { db, newId } from '../db'
+import { AskCoachButton, CoachPlanCard } from '../components/CoachPlan'
 import { LineChart } from '../components/LineChart'
 import { Prescription } from '../components/Prescription'
 import { WeeklyBars } from '../components/WeeklyBars'
 import { dayNumber, formatNumber, formatWeekday, toDate } from '../lib/format'
+import { creatineMarkers } from '../lib/nutrition'
 import { exerciseFromPrescription, findDay, nextDay, type DayRef } from '../lib/program'
 import { progressionAdvice, type AdviceKind } from '../lib/progression'
 import { exerciseHistory, nearestByDate, previousPerformance, weeklySummary } from '../lib/stats'
-import type { BodyEntry, Program, Workout } from '../types'
+import { useTodayPlan } from '../lib/usePlan'
+import type { BodyEntry, Program, Settings, Workout } from '../types'
 import { WorkoutLogger } from './WorkoutLogger'
 
 interface Props {
   workouts: Workout[]
   body: BodyEntry[]
   program?: Program
-  onGoTo: (tab: 'program' | 'body') => void
+  settings?: Settings
+  onGoTo: (tab: 'program' | 'body' | 'coach') => void
 }
 
-export function TodayView({ workouts, body, program, onGoTo }: Props) {
+export function TodayView({ workouts, body, program, settings, onGoTo }: Props) {
   const active = workouts.find((w) => !w.finishedAt)
   const finished = workouts.filter((w) => w.finishedAt)
 
   if (active) return <WorkoutLogger key={active.id} initial={active} history={finished} />
 
-  return <StartScreen finished={finished} body={body} program={program} onGoTo={onGoTo} />
+  return <StartScreen finished={finished} body={body} program={program} settings={settings} onGoTo={onGoTo} />
 }
 
 const ARROWS: Record<AdviceKind, string> = { increase: '↑', keep: '→', decrease: '↓', rpe: '→' }
 
-function StartScreen({ finished, body, program, onGoTo }: { finished: Workout[]; body: BodyEntry[]; program?: Program; onGoTo: Props['onGoTo'] }) {
+interface StartProps {
+  finished: Workout[]
+  body: BodyEntry[]
+  program?: Program
+  settings?: Settings
+  onGoTo: Props['onGoTo']
+}
+
+function StartScreen({ finished, body, program, settings, onGoTo }: StartProps) {
   const suggested = program ? nextDay(program, finished) : undefined
   const [picked, setPicked] = useState<DayRef | undefined>()
   const [now] = useState(() => Date.now())
   const nowIso = new Date(now).toISOString()
   const ref = picked ?? suggested
   const found = program && ref ? findDay(program, ref) : undefined
+  const plan = useTodayPlan(found ? ref : undefined)
 
   const start = async () => {
     const now = new Date().toISOString()
@@ -61,9 +74,15 @@ function StartScreen({ finished, body, program, onGoTo }: { finished: Workout[];
     <div className="today">
       <p className="muted date-line">{formatWeekday(nowIso)}</p>
 
+      {/* "Koça sor" düğmesi kartın üstünde; cevap da sayfanın başında görünsün. */}
+      {plan && <CoachPlanCard plan={plan} onGoTo={onGoTo} />}
+
       {program && found && ref ? (
         <section className="card next">
-          <p className="eyebrow">{picked ? 'Seçilen gün' : 'Bugünkü antrenman'}</p>
+          <div className="row spread card-head">
+            <p className="eyebrow">{picked ? 'Seçilen gün' : 'Bugünkü antrenman'}</p>
+            {!plan && <AskCoachButton day={ref} onGoTo={onGoTo} />}
+          </div>
           <h2>
             Hafta {found.week.number} · {found.day.name}
           </h2>
@@ -105,14 +124,14 @@ function StartScreen({ finished, body, program, onGoTo }: { finished: Workout[];
         Programsız serbest antrenman başlat
       </button>
 
-      <BodyWeightCard body={body} onGoTo={onGoTo} />
+      <BodyWeightCard body={body} settings={settings} onGoTo={onGoTo} />
       {found && <StrengthCard names={found.day.exercises.map((e) => e.name)} finished={finished} />}
       <WeeklyCard finished={finished} now={now} perWeek={program?.weeks[0]?.days.length} />
     </div>
   )
 }
 
-function BodyWeightCard({ body, onGoTo }: { body: BodyEntry[]; onGoTo: Props['onGoTo'] }) {
+function BodyWeightCard({ body, settings, onGoTo }: { body: BodyEntry[]; settings?: Settings; onGoTo: Props['onGoTo'] }) {
   const weights = body
     .filter((b) => b.weight != null)
     .sort((a, b) => (a.date < b.date ? -1 : 1))
@@ -136,7 +155,7 @@ function BodyWeightCard({ body, onGoTo }: { body: BodyEntry[]; onGoTo: Props['on
         </>
       ) : (
         <>
-          <LineChart label="Kilo" unit="kg" points={weights} compact />
+          <LineChart label="Kilo" unit="kg" points={weights} markers={creatineMarkers(settings)} compact />
           {days > 0 && (
             <p className="trend">
               {days >= 21 && days <= 35 ? 'Son 4 haftada' : `Son ${days} günde`}{' '}
