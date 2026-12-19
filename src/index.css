@@ -713,3 +713,22 @@ details > summary {
 .nowrap {
   white-space: nowrap;
 }
+
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 2px 4px 2px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--accent-text);
+  background: #e8c55a;
+}
+
+.demo-banner button {
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+  min-height: 32px;
+}

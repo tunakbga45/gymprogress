@@ -42,7 +42,8 @@ export function BodyView({ body, heightCm }: { body: BodyEntry[]; heightCm?: num
 
   const save = async () => {
     // Aynı güne ikinci kayıt girilirse eskisiyle birleştirilir.
-    const existing = body.find((b) => b.date === draft.date)
+    // Deneme kaydıyla birleştirilmez; yoksa deneme verisi silinince gerçek ölçü de giderdi.
+    const existing = body.find((b) => b.date === draft.date && !b.demo)
     const entry: BodyEntry = { ...(existing ?? { id: newId(), date: draft.date }) }
     for (const f of BODY_FIELDS) {
       const v = parseNumber(draft[f.key])

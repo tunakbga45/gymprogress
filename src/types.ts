@@ -83,6 +83,8 @@ export interface Workout {
   dayIndex?: number
   exercises: LoggedExercise[]
   notes?: string
+  /** Uygulamayı denemek için üretilen kayıt; tek dokunuşla silinebilir. */
+  demo?: boolean
 }
 
 /** Vücut ölçüsü kaydı. Tüm uzunluklar cm, ağırlık kg. */
@@ -97,6 +99,8 @@ export interface BodyEntry {
   arm?: number
   thigh?: number
   notes?: string
+  /** Uygulamayı denemek için üretilen kayıt; tek dokunuşla silinebilir. */
+  demo?: boolean
 }
 
 export interface Settings {
