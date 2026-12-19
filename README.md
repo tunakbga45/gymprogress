@@ -49,7 +49,7 @@ hesaplanmış ısınma ağırlığı (ör. %50, %70) ipucu olarak çıkar.
   olarak devam edilebilir. API anahtarı yoksa düğme Koç kurulumuna götürür.
 - **Antrenman ekranı:** Her egzersiz için hedef set, tekrar, RPE, dinlenme süresi, son set tekniği ve notlar
   görünür. Set başına kg, tekrar ve RPE girilir; geçen seferki değerler hem yazılı hem de kutuların içinde
-  ipucu olarak çıkar. Boş bir seti işaretleyince ipucundaki değerle dolar. Set bitince dinlenme sayacı başlar.
+  ipucu olarak çıkar. Boş bir seti işaretleyince ipucundaki değerle dolar. Set bitince dinlenme sayacı başlar: aralığın üst ucuna kadar sayar (ör. 1-2 dk → 2:00), alt uçta "Hazırsan başla" der ve bip sesi çalar, bitişte üç bip çalar. Sayaç sürerken ekran açık kalır.
   Alternatif egzersize tek dokunuşla geçilir. Antrenman sürerken her değişiklik anında kaydedilir.
 - **Ağırlık artırma önerisi:** Geçen sefer en ağır ağırlıktaki tüm setlerde tekrar aralığının üstüne, hedef
   RPE'yi aşmadan ulaştıysan ağırlığı artır der (plakalı hareketlerde +2,5 kg; 10 kg altı dambıl ve kablolarda
@@ -166,7 +166,7 @@ taşıyabildiği için bloklar halinde ilerleyen programlar (ör. 12 haftalık, 
 | `warmupSets` | hayır | Isınma seti sayısı; aralıksa alt sınır kadar ısınma satırı açılır. |
 | `earlyRpe`, `lastRpe` | hayır | İlk setler ve son set için hedef RPE. |
 | `technique` | hayır | Son set tekniği. `"N/A"` boş sayılır. |
-| `rest` | hayır | Dinlenme. `"2-3 min"` ya da `"90 sn"`; sayaç alt sınırla başlar. |
+| `rest` | hayır | Dinlenme. `"2-3 min"` ya da `"90 sn"`; sayaç üst uca kadar sayar, alt uçta "Hazırsan başla" der. |
 | `substitutions` | hayır | Alternatif egzersizler. |
 | `notes` | hayır | Egzersiz notu. |
 
