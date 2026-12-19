@@ -4,11 +4,13 @@
 // Smith machine, çok istasyonlu kablo makinesi, power rack, barfiks/dips
 // istasyonu, lat pulldown / oturarak row makinesi, dips sehpası, hip thrust
 // makinesi, shoulder press makinesi, pec deck, hyperextension sehpası, oturarak
-// leg press, lying leg curl, leg extension ve kardiyo aletleri.
+// leg press, lying leg curl, leg extension ve kardiyo aletleri. Sonradan
+// eklenenler: EZ bar, calf raise için basamak, kablo aparatları (düz bar,
+// ortası dönen düz bar, V-bar, halat) ve barfiks/dips için ağırlık kemeri.
 //
-// Listede olmadığı için yok saydıklarımız: EZ bar, ab wheel, preacher sehpası,
-// hack squat, seated leg curl, calf makineleri, göğüs press / row / shrug /
-// crunch makineleri, hip abduction / adduction makineleri, T-bar row, GHD.
+// Olmayanlar: preacher sehpası. Listede olmadığı için yok saydıklarımız: ab
+// wheel, hack squat, seated leg curl, calf makineleri, göğüs press / row /
+// shrug / crunch makineleri, hip abduction / adduction makineleri, T-bar row, GHD.
 
 export interface GymSwap {
   /** Yerine yapılacak hareket. */
@@ -17,6 +19,11 @@ export interface GymSwap {
   alternatives: string[]
   /** Neden değiştiğini anlatan kısa not. */
   why: string
+  /**
+   * Programdaki notun yerine geçen not (Türkçe). Asıl hareketin notu yeni
+   * harekete uymuyorsa verilir; boş metin notu kaldırır.
+   */
+  notes?: string
 }
 
 /** Programdaki asıl hareket salonda yapılamıyorsa yerine geçen hareket. */
@@ -24,12 +31,13 @@ export const GYM_SWAPS: Record<string, GymSwap> = {
   'Standing Calf Raise': {
     use: 'Smith Machine Calf Raise',
     alternatives: ['Leg Press Calf Press', 'Single-Leg DB Calf Raise'],
-    why: 'Ayakta calf makinesi yok. Smith barın altında, ayak ucun bir plakanın üstünde aynı hareketi yap.',
+    why: 'Ayakta calf makinesi yok. Smith barın altında, ayak ucun basamağın üstünde aynı hareketi yap.',
   },
   'Seated Leg Curl': {
     use: 'Lying Leg Curl',
     alternatives: ['Nordic Ham Curl'],
     why: 'Oturarak leg curl yok, programın kendi alternatifi olan lying leg curl kullanılıyor.',
+    notes: 'Makineyi aşağıda en çok gerilmeyi hissedeceğin şekilde ayarla. Bükerken kalçanın kalkmasına izin verme.',
   },
   'Chest-Supported Machine Row': {
     use: 'Incline Chest-Supported DB Row',
@@ -45,6 +53,8 @@ export const GYM_SWAPS: Record<string, GymSwap> = {
     use: 'Cable Paused Shrug-In',
     alternatives: ['DB Shrug'],
     why: 'Shrug makinesi yok, programın kendi alternatifi olan kablo shrug kullanılıyor.',
+    notes:
+      'Omuzlarını yukarı ve içe doğru kaldır, "kulaklarına kadar" çektiğini düşün. Her tekrarın tepesinde (sıkışmada) 1-2 saniye, en altında (gerilmede) yine 1-2 saniye bekle.',
   },
   'Machine Preacher Curl': {
     use: 'Single-Arm DB Preacher Curl (Incline Bench)',
@@ -65,16 +75,13 @@ export const GYM_SWAPS: Record<string, GymSwap> = {
     use: 'Cable Hip Abduction',
     alternatives: ['Side-Lying Hip Abduction'],
     why: 'Abduction makinesi yok, programın kendi alternatifi olan kablo kullanılıyor (ayak bileği bandıyla).',
+    // Programdaki not makinenin pedlerini anlatıyor, kabloya uymuyor.
+    notes: '',
   },
   'Machine Crunch': {
     use: 'Cable Crunch',
     alternatives: ['Decline Weighted Crunch'],
     why: 'Crunch makinesi yok, programın kendi alternatifi olan cable crunch kullanılıyor.',
-  },
-  'EZ-Bar Skull Crusher': {
-    use: 'DB Skull Crusher',
-    alternatives: ['Katana Triceps Extension'],
-    why: 'Listede EZ bar yok, programın kendi alternatifi olan dambıl kullanılıyor. EZ bar varsa onu seçebilirsin.',
   },
   'Ab Wheel Rollout': {
     use: 'Barbell Rollout',
@@ -103,11 +110,9 @@ export const UNAVAILABLE = new Set([
   'Chest-Supported Machine Row',
   'Chest-Supported T-Bar Row',
   'Hack Squat',
-  'EZ-Bar Curl',
   'EZ-Bar Preacher Curl',
   'DB Preacher Curl',
   'Hammer Preacher Curl',
-  'EZ-Bar Skull Crusher',
   'Lean-Back Machine Pulldown',
   'Glute-Ham Raise',
   'Swiss Ball Rollout',

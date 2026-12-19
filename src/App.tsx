@@ -73,7 +73,7 @@ export default function App() {
         {loading ? (
           <p className="muted">Yükleniyor…</p>
         ) : tab === 'today' ? (
-          <TodayView workouts={workouts} program={program} onGoTo={go} />
+          <TodayView workouts={workouts} body={body} program={program} onGoTo={go} />
         ) : tab === 'history' ? (
           <HistoryView workouts={workouts} />
         ) : tab === 'progress' ? (

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { GymDB, getSettings } from '../db'
 import { GYM_SWAPS, UNAVAILABLE } from './gym'
-import { BTS_ID, builtinProgram, ensureBuiltinPrograms } from './programs'
+import raw from './bts.json'
+import { NOTES_TR } from './notesTr'
+import { BTS_ID, SEED_VERSION, builtinProgram, ensureBuiltinPrograms } from './programs'
 
 const program = builtinProgram()
 
@@ -36,6 +38,27 @@ describe('uygulamayla gelen program', () => {
     expect(hack?.notes).toMatch(/Hack squat yok/)
   })
 
+  it('EZ bar artık var: skull crusher programdaki asıl hareketiyle kalır', () => {
+    const names = program.weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.name)))
+    expect(names).toContain('EZ-Bar Skull Crusher')
+    expect(names).not.toContain('DB Skull Crusher')
+  })
+
+  it('PDF\'teki her notun Türkçesi var ve programda İngilizce not kalmaz', () => {
+    const english = new Set(
+      (raw as { weeks: { days: { exercises: { notes?: string }[] }[] }[] }).weeks.flatMap((w) =>
+        w.days.flatMap((d) => d.exercises.map((e) => e.notes).filter((n): n is string => !!n)),
+      ),
+    )
+    for (const n of english) expect(NOTES_TR[n], n).toBeTruthy()
+    for (const e of program.weeks.flatMap((w) => w.days.flatMap((d) => d.exercises))) {
+      if (e.notes) expect(english.has(e.notes), e.notes).toBe(false)
+    }
+    const curl = program.weeks[0].days.flatMap((d) => d.exercises).find((e) => e.original === 'Seated Leg Curl')
+    expect(curl?.notes).toMatch(/kalçanın kalkmasına/)
+    expect(curl?.notes).not.toMatch(/öne doğru eğil/)
+  })
+
   it('kimlikler tekil ve kararlı', () => {
     const ids = program.weeks.flatMap((w) => w.days.flatMap((d) => [d.id, ...d.exercises.map((e) => e.id)]))
     expect(new Set(ids).size).toBe(ids.length)
@@ -57,7 +80,7 @@ describe('uygulamayla gelen program', () => {
     await database.workouts.put({ id: 'w', startedAt: '2026-12-19T10:00:00Z', title: 'A', programId: 'bts-ppl6', exercises: [] })
     await ensureBuiltinPrograms(database)
     expect((await database.programs.toArray()).map((p) => p.id)).toEqual([BTS_ID])
-    expect((await database.programs.get(BTS_ID))?.seedVersion).toBe(2)
+    expect((await database.programs.get(BTS_ID))?.seedVersion).toBe(SEED_VERSION)
     expect((await getSettings(database)).activeProgramId).toBe(BTS_ID)
     expect(await database.workouts.count()).toBe(1)
   })

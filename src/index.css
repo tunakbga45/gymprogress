@@ -378,6 +378,39 @@ details > summary {
   color: var(--accent);
 }
 
+.advice {
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  background: var(--surface-2);
+  border-left: 3px solid var(--muted);
+}
+
+.advice.increase {
+  border-left-color: var(--accent);
+}
+
+.advice.decrease {
+  border-left-color: var(--danger);
+}
+
+.advice-chip {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.advice-chip.increase {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.advice-chip.decrease {
+  color: var(--danger);
+}
+
 .sets {
   display: flex;
   flex-direction: column;
@@ -602,6 +635,118 @@ details > summary {
   fill: var(--accent);
 }
 
+/* Dokununca: dikey çizgi, büyüyen nokta ve değer etiketi. */
+.chart svg {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: crosshair;
+}
+
+.chart .cursor {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.chart .dot.on {
+  fill: var(--text);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.chart .tag {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+}
+
+.chart-date {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.chart.compact {
+  margin-top: 14px;
+}
+
+.chart.compact figcaption {
+  font-size: 0.8rem;
+}
+
+.chart.compact .chart-label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.chart.compact figcaption strong {
+  font-size: 0.95rem;
+}
+
+.chart.bars svg {
+  cursor: default;
+}
+
+.chart .bar {
+  fill: color-mix(in srgb, var(--accent) 45%, var(--surface-2));
+}
+
+.chart .bar.now {
+  fill: var(--accent);
+}
+
+.chart .axis.value {
+  fill: var(--text);
+}
+
+.bars-title {
+  margin: 14px 0 0;
+}
+
+.trend {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.trend .up {
+  color: var(--accent);
+}
+
+.trend .down {
+  color: var(--danger);
+}
+
+.sessions tr.pick {
+  cursor: pointer;
+}
+
+.sessions tr.selected td {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.sessions tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.weigh-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 6px 6px 6px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+
 .sessions {
   width: 100%;
   border-collapse: collapse;
@@ -701,9 +846,29 @@ details > summary {
   font-size: 0.8rem;
 }
 
-.height {
+.height-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
   margin-top: 12px;
-  max-width: 200px;
+}
+
+.ffmi-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 46px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.ffmi-box strong {
+  font-size: 1.1rem;
+  color: var(--text);
 }
 
 .program-notes {

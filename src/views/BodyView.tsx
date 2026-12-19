@@ -39,6 +39,15 @@ export function BodyView({ body, heightCm }: { body: BodyEntry[]; heightCm?: num
     .filter((p): p is { date: string; value: number } => p.value != null)
 
   const hasValue = BODY_FIELDS.some((f) => parseNumber(draft[f.key]) != null)
+  // FFMI için kilo ve yağ oranı girilmiş en son kayıt.
+  const latestFfmi = heightCm ? sorted.find((b) => ffmi(b, heightCm) != null) : undefined
+
+  const saveHeight = (text: string) => {
+    setHeight(text)
+    const cm = parseNumber(text)
+    if (cm == null && text.trim() === '') void updateSettings({ heightCm: undefined })
+    else if (cm != null && cm >= 100 && cm <= 250) void updateSettings({ heightCm: cm })
+  }
 
   const save = async () => {
     // Aynı güne ikinci kayıt girilirse eskisiyle birleştirilir.
@@ -99,16 +108,30 @@ export function BodyView({ body, heightCm }: { body: BodyEntry[]; heightCm?: num
         {(field === 'lean' || field === 'ffmi') && (
           <p className="muted small-text">Yağsız kütle ve FFMI, aynı gün hem kilo hem yağ oranı girilen kayıtlardan hesaplanır.</p>
         )}
-        <label className="height">
-          Boy (cm), FFMI için
-          <input
-            type="text"
-            inputMode="decimal"
-            value={height}
-            onChange={(e) => setHeight(e.target.value)}
-            onBlur={() => updateSettings({ heightCm: parseNumber(height) ?? undefined })}
-          />
-        </label>
+        <div className="height-row">
+          <label className="height">
+            Boy (cm)
+            <input type="text" inputMode="decimal" value={height} onChange={(e) => saveHeight(e.target.value)} />
+          </label>
+          <div className="ffmi-box" aria-live="polite">
+            {heightCm && latestFfmi ? (
+              <>
+                <span>FFMI</span>
+                <strong>{formatNumber(ffmi(latestFfmi, heightCm)!)}</strong>
+                <small>{formatDate(latestFfmi.date)} ölçüsüne göre</small>
+              </>
+            ) : heightCm ? (
+              <small>FFMI için aynı gün kilo ve yağ oranı gir.</small>
+            ) : (
+              <small>Boyunu girince FFMI hesaplanır.</small>
+            )}
+          </div>
+        </div>
+        <p className="muted small-text">
+          {heightCm
+            ? `Boy kaydedildi: ${formatNumber(heightCm)} cm. FFMI, yağsız kütlenin boya göre değeri; gelişimini görmek için yukarıdaki listeden FFMI'yi seç.`
+            : 'FFMI, yağsız kütlenin boya göre değeri. Kası yağdan ayırdığı için gelişimi kilodan daha iyi gösterir.'}
+        </p>
       </section>
 
       {sorted.length > 0 && (

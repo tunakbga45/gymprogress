@@ -19,7 +19,7 @@ programın kendi alternatifi, o da yoksa en yakın hareket konuldu; uygulamada h
 
 | Programda | Yerine | Neden |
 | --- | --- | --- |
-| Standing Calf Raise | Smith Machine Calf Raise | Ayakta calf makinesi yok |
+| Standing Calf Raise | Smith Machine Calf Raise | Ayakta calf makinesi yok (basamakla yapılır) |
 | Seated Leg Curl | Lying Leg Curl | Oturarak leg curl yok |
 | Chest-Supported Machine Row, Chest-Supported T-Bar Row | Incline Chest-Supported DB Row | Göğüs destekli row makinesi ve T-bar yok |
 | Machine Shrug | Cable Paused Shrug-In | Shrug makinesi yok |
@@ -27,24 +27,38 @@ programın kendi alternatifi, o da yoksa en yakın hareket konuldu; uygulamada h
 | Machine Chest Press | Smith Machine Bench Press | Göğüs press makinesi yok |
 | Machine Hip Adduction / Abduction | Cable Hip Adduction / Abduction | Adduction ve abduction makinesi yok |
 | Machine Crunch | Cable Crunch | Crunch makinesi yok |
-| EZ-Bar Skull Crusher | DB Skull Crusher | Listede EZ bar yok |
 | Ab Wheel Rollout | Barbell Rollout | Ab wheel yok |
 | Hack Squat | Smith Machine Squat | Hack squat yok |
+
+Salonda EZ bar, calf için basamak, kablo aparatları (düz bar, ortası dönen bar, V-bar, halat) ve barfiks/dips
+için ağırlık kemeri de var; EZ bar'lı hareketler programdaki gibi kalır. Barfiks ve dipste kg kutusuna kemere
+takılan ek ağırlık yazılır (ağırlıksızsa 0).
+
+Programdaki hareket notları Türkçeye çevrildi (`src/data/notesTr.ts`); `bts.json` PDF'in aslı olarak İngilizce kalır.
 
 Isınma setlerinde programın ısınma protokolü uygulanır: kg kutusunda, ilk çalışma setinin ağırlığına göre
 hesaplanmış ısınma ağırlığı (ör. %50, %70) ipucu olarak çıkar.
 
 ## Neler var
 
-- **Antrenman:** Programdaki sıradaki günü önerir (ya da istediğin hafta/günü seçersin). Her egzersiz için
-  hedef set, tekrar, RPE, dinlenme süresi, son set tekniği ve notlar görünür. Set başına kg, tekrar ve RPE
-  girilir; geçen seferki değerler hem yazılı hem de kutuların içinde ipucu olarak çıkar. Boş bir seti
-  işaretleyince geçen seferki değerle dolar. Set bitince dinlenme sayacı başlar. Alternatif egzersize
-  tek dokunuşla geçilir. Antrenman sürerken her değişiklik anında kaydedilir.
+- **Antrenman (açılış sayfası):** Bugünkü antrenman (programdaki sıradaki gün, ya da istediğin hafta/gün),
+  her hareketin yanında ağırlık artırma notuyla. Altında vücut ağırlığı grafiği (son 4 haftadaki değişimle),
+  bugünkü hareketlerin güç gelişimi ve haftalık özet (antrenman, set, hacim; son 8 haftanın set sayısı).
+- **Antrenman ekranı:** Her egzersiz için hedef set, tekrar, RPE, dinlenme süresi, son set tekniği ve notlar
+  görünür. Set başına kg, tekrar ve RPE girilir; geçen seferki değerler hem yazılı hem de kutuların içinde
+  ipucu olarak çıkar. Boş bir seti işaretleyince ipucundaki değerle dolar. Set bitince dinlenme sayacı başlar.
+  Alternatif egzersize tek dokunuşla geçilir. Antrenman sürerken her değişiklik anında kaydedilir.
+- **Ağırlık artırma önerisi:** Geçen sefer en ağır ağırlıktaki tüm setlerde tekrar aralığının üstüne, hedef
+  RPE'yi aşmadan ulaştıysan ağırlığı artır der (plakalı hareketlerde +2,5 kg; 10 kg altı dambıl ve kablolarda
+  +1 kg; ağırlıksız barfikste kemerle +2,5 kg). En iyi set bile aralığın altında kaldıysa azalt, arada
+  kaldıysa aynı ağırlıkla tekrarı artır der. Artırma önerisinde kg ipucu yeni ağırlığı gösterir.
+- **Grafikler:** Parmakla dokununca ya da kaydırınca o günün tarihi ve değeri görünür.
 - **Geçmiş:** Biten antrenmanlar, setleri ve toplam hacimle.
-- **İlerleme:** Egzersiz başına tahmini 1 tekrar max (Epley), en ağır set ve hacim grafiği; vücut ağırlığı grafiği.
-- **Vücut:** Kilo, yağ oranı, bel, göğüs, kol ve bacak ölçüleri; her biri için grafik. Boy girilirse
-  yağsız kütle ve FFMI grafiği de çıkar.
+- **İlerleme:** Egzersiz başına tahmini 1 tekrar max (Epley), en ağır set, hacim ve en çok tekrar grafiği;
+  vücut ağırlığı grafiği. Tablodaki bir tarihe dokununca o gün iki grafikte de işaretlenir ve o günkü kilo
+  (o gün tartı yoksa en yakın tartı, tarihiyle) yazar.
+- **Vücut:** Kilo, yağ oranı, bel, göğüs, kol ve bacak ölçüleri; her biri için grafik. Yağsız kütle
+  grafiği; boy girilince güncel FFMI değeri boy kutusunun yanında, FFMI grafiği de listede çıkar.
 - **Program:** Etkin programı seçme, haftaları ve günleri inceleme, başka bir programı JSON olarak içe aktarma.
   Ayrıca tüm verinin yedeğini indirme ve geri yükleme.
 - Çevrimdışı çalışır, ana ekrana eklenebilir.
@@ -130,6 +144,6 @@ taşıyabildiği için bloklar halinde ilerleyen programlar (ör. 12 haftalık, 
 
 - Uygulama tek kişilik; hesap, çoklu kullanıcı ya da genel ayar yok.
 - Ağırlık birimi kg, ölçüler cm.
-- Arayüz Türkçe; egzersiz adları ve programın notları programdaki gibi İngilizce.
-- Kablo makinesinde düz bar, halat, tek kollu tutacak ve ayak bileği bandı olduğu varsayıldı.
+- Arayüz ve hareket notları Türkçe; egzersiz adları programdaki gibi İngilizce.
+- Kablo makinesinde tek kollu tutacak ve ayak bileği bandı olduğu varsayıldı.
 - Cihazlar arası eşitleme yok; veri taşımak için yedek dosyası kullanılır.

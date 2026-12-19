@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LoggedSet, Workout } from '../types'
-import { estimate1RM, exerciseHistory, loggedExerciseNames, previousPerformance } from './stats'
+import { estimate1RM, exerciseHistory, loggedExerciseNames, nearestByDate, previousPerformance, weeklySummary } from './stats'
 
 const set = (weight: number | null, reps: number | null, warmup = false): LoggedSet => ({
   weight,
@@ -57,5 +57,39 @@ describe('previousPerformance', () => {
   it('verilen tarihten önceki son kaydı verir', () => {
     expect(previousPerformance(workouts, 'Bench Press', '2026-01-08T10:00:00Z')?.workoutId).toBe('w1')
     expect(previousPerformance(workouts, 'Bench Press', '2026-01-01T10:00:00Z')).toBeUndefined()
+  })
+})
+
+describe('tarihe en yakın nokta', () => {
+  const points = [{ date: '2026-12-01' }, { date: '2026-12-05' }, { date: '2026-12-09' }]
+  it('aynı gün varsa onu, yoksa en yakını, eşitlikte öncekini seçer', () => {
+    expect(nearestByDate(points, '2026-12-05T18:30:00')).toBe(1)
+    expect(nearestByDate(points, '2026-12-08T09:00:00')).toBe(2)
+    expect(nearestByDate(points, '2026-12-07T20:00:00')).toBe(1)
+    expect(nearestByDate(points, '2026-11-01')).toBe(0)
+    expect(nearestByDate([], '2026-11-01')).toBe(-1)
+  })
+})
+
+describe('haftalık özet', () => {
+  it('pazartesiden başlayan haftalara böler, ısınmayı saymaz', () => {
+    const ws = [
+      workout('a', '2026-12-14T18:00:00', [{ id: 'a', name: 'X', sets: [set(20, 10, true), set(40, 10), set(40, 8)] }]),
+      workout('b', '2026-12-19T18:00:00', [{ id: 'b', name: 'Y', sets: [set(0, 12), set(null, null)] }]),
+      workout('c', '2026-12-13T18:00:00', [{ id: 'c', name: 'X', sets: [set(40, 10)] }]),
+      workout('d', '2026-12-18T18:00:00', [], false),
+    ]
+    const summary = weeklySummary(ws, new Date('2026-12-19T12:00:00'), 2)
+    expect(summary.map((w) => w.start)).toEqual(['2026-12-07', '2026-12-14'])
+    expect(summary[1]).toEqual({ start: '2026-12-14', workouts: 2, sets: 3, volume: 720 })
+    expect(summary[0]).toMatchObject({ workouts: 1, sets: 1 })
+  })
+})
+
+describe('ağırlıksız setler', () => {
+  it('0 kg ile yapılan setler geçmişe girer', () => {
+    const h = exerciseHistory([workout('p', '2026-12-10T18:00:00Z', [{ id: 'p', name: 'Pull-Up', sets: [set(0, 9), set(0, 7)] }])], 'Pull-Up')
+    expect(h).toHaveLength(1)
+    expect(h[0].maxReps).toBe(9)
   })
 })
