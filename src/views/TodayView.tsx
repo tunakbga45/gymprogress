@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { db, newId, updateSettings } from '../db'
-import { createSampleProgram } from '../data/sampleProgram'
+import { db, newId } from '../db'
 import { formatDate, formatWeekday } from '../lib/format'
-import { exerciseFromPrescription, findDay, nextDay, summarizePrescription, type DayRef } from '../lib/program'
+import { exerciseFromPrescription, findDay, nextDay, type DayRef } from '../lib/program'
+import { Prescription } from '../components/Prescription'
 import type { Program, Workout } from '../types'
 import { WorkoutLogger } from './WorkoutLogger'
 
@@ -52,12 +52,6 @@ function StartScreen({ finished, program, onGoTo }: { finished: Workout[]; progr
     await db.workouts.put({ id: newId(), startedAt: new Date().toISOString(), title: 'Serbest antrenman', exercises: [] })
   }
 
-  const addSample = async () => {
-    const p = createSampleProgram()
-    await db.programs.put(p)
-    await updateSettings({ activeProgramId: p.id })
-  }
-
   return (
     <div className="today">
       <p className="muted date-line">{formatWeekday(new Date(now).toISOString())}</p>
@@ -89,7 +83,9 @@ function StartScreen({ finished, program, onGoTo }: { finished: Workout[]; progr
             {found.day.exercises.map((e) => (
               <li key={e.id}>
                 <span>{e.name}</span>
-                <small>{summarizePrescription(e)}</small>
+                <small>
+                  <Prescription p={e} />
+                </small>
               </li>
             ))}
           </ol>
@@ -100,19 +96,11 @@ function StartScreen({ finished, program, onGoTo }: { finished: Workout[]; progr
         </section>
       ) : (
         <section className="card">
-          <h2>Program yok</h2>
-          <p>
-            Antrenmanlarını bir programa göre takip etmek için program ekle. Şimdilik örnek bir programla deneyebilir ya
-            da programsız serbest antrenman kaydedebilirsin.
-          </p>
-          <div className="row">
-            <button type="button" className="primary" onClick={addSample}>
-              Örnek programı ekle
-            </button>
-            <button type="button" onClick={() => onGoTo('program')}>
-              Program içe aktar
-            </button>
-          </div>
+          <h2>Program seçilmedi</h2>
+          <p>Program sekmesinden bir program seç.</p>
+          <button type="button" onClick={() => onGoTo('program')}>
+            Programa git
+          </button>
         </section>
       )}
 

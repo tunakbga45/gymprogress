@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react'
 import { db, updateSettings } from '../db'
-import { createSampleProgram } from '../data/sampleProgram'
 import { downloadJson, exportBackup, parseProgram, readJsonFile, restoreBackup } from '../lib/backup'
 import { todayLocal } from '../lib/format'
-import { summarizePrescription } from '../lib/program'
+import { Prescription } from '../components/Prescription'
 import type { Program } from '../types'
 
 interface Props {
@@ -78,9 +77,11 @@ export function ProgramView({ programs, activeId }: Props) {
                     </small>
                   </span>
                 </label>
-                <button type="button" className="ghost small danger" onClick={() => removeProgram(p)}>
-                  Sil
-                </button>
+                {!p.builtin && (
+                  <button type="button" className="ghost small danger" onClick={() => removeProgram(p)}>
+                    Sil
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -90,26 +91,13 @@ export function ProgramView({ programs, activeId }: Props) {
       {active && <ProgramDetail program={active} />}
 
       <section className="card">
-        <h2>Program ekle</h2>
+        <h2>Başka program ekle</h2>
         <p className="muted">
-          Programını JSON dosyası olarak içe aktarabilirsin. Biçim, depodaki README dosyasında anlatılıyor.
+          Başka bir programı JSON dosyası olarak içe aktarabilirsin. Biçim, depodaki README dosyasında anlatılıyor.
         </p>
         <div className="row">
-          <button type="button" className="primary" onClick={() => programInput.current?.click()}>
+          <button type="button" onClick={() => programInput.current?.click()}>
             JSON içe aktar
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              run(async () => {
-                const p = createSampleProgram()
-                await db.programs.put(p)
-                await updateSettings({ activeProgramId: p.id })
-                return 'Örnek program eklendi.'
-              })
-            }
-          >
-            Örnek program
           </button>
         </div>
         <input
@@ -182,7 +170,16 @@ function ProgramDetail({ program }: { program: Program }) {
           ))}
         </select>
       </div>
-      {program.description && <p className="muted">{program.description}</p>}
+      {program.description && (
+        <details className="program-notes">
+          <summary>Program notları ve ısınma</summary>
+          {program.description.split('\n').map((line) => (
+            <p key={line} className="muted">
+              {line}
+            </p>
+          ))}
+        </details>
+      )}
       {week.block && <p className="eyebrow">{week.block}</p>}
       {week.days.map((d) => (
         <details key={d.id} className="program-day">
@@ -194,9 +191,10 @@ function ProgramDetail({ program }: { program: Program }) {
               <li key={e.id}>
                 <span>{e.name}</span>
                 <small>
-                  {summarizePrescription(e)}
+                  <Prescription p={e} />
                   {e.technique ? ` · son set: ${e.technique}` : ''}
                 </small>
+                {e.original && <small className="original">Programda: {e.original}</small>}
                 {e.notes && <small className="muted">{e.notes}</small>}
               </li>
             ))}

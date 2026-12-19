@@ -23,6 +23,8 @@ export interface ExercisePrescription {
   /** Alet doluysa yapılabilecek alternatif egzersizler. */
   substitutions?: string[]
   notes?: string
+  /** Salonda olmadığı için değiştirilen, programdaki asıl hareket. */
+  original?: string
 }
 
 export interface ProgramDay {
@@ -46,6 +48,9 @@ export interface Program {
   description?: string
   weeks: ProgramWeek[]
   createdAt: string
+  /** Uygulamayla gelen program. Silinemez, yeni sürümü çıkınca güncellenir. */
+  builtin?: boolean
+  seedVersion?: number
 }
 
 export interface LoggedSet {
@@ -97,6 +102,8 @@ export interface BodyEntry {
 export interface Settings {
   key: 'settings'
   activeProgramId?: string
+  /** FFMI hesabı için boy. */
+  heightCm?: number
 }
 
 export const BODY_FIELDS = [

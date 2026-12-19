@@ -69,12 +69,46 @@ export function exerciseFromPrescription(p: ExercisePrescription, id: string): L
   }
 }
 
-/** Hedefi tek satırda özetler: "2 set · 6-8 tekrar · RPE ~6-7 / ~7-8 · 3-5 min". */
-export function summarizePrescription(p: ExercisePrescription): string {
+/** Hedefin parçaları: ["2 set", "6-8 tekrar", "RPE ~6-7 / ~7-8", "dinlenme 3-5 dk"]. */
+export function prescriptionParts(p: ExercisePrescription): string[] {
   const parts = [`${p.workingSets} set`, `${p.reps} tekrar`]
   if (p.earlyRpe || p.lastRpe) {
     parts.push(`RPE ${[p.earlyRpe, p.lastRpe].filter(Boolean).join(' / ')}`)
   }
-  if (p.rest) parts.push(`dinlenme ${p.rest}`)
-  return parts.join(' · ')
+  if (p.rest) parts.push(`dinlenme ${p.rest.replace(/\bmin\b/, 'dk')}`)
+  return parts
+}
+
+/** Hedefi tek satırda özetler: "2 set · 6-8 tekrar · RPE ~6-7 / ~7-8 · dinlenme 3-5 dk". */
+export function summarizePrescription(p: ExercisePrescription): string {
+  return prescriptionParts(p).join(' · ')
+}
+
+/** Programın ısınma protokolü: ısınma seti sayısına göre yüzde ve tekrar. */
+const WARMUP_PLANS: Record<number, { pct: number; reps: string }[]> = {
+  1: [{ pct: 60, reps: '6-10' }],
+  2: [
+    { pct: 50, reps: '6-10' },
+    { pct: 70, reps: '4-6' },
+  ],
+  3: [
+    { pct: 45, reps: '6-10' },
+    { pct: 65, reps: '4-6' },
+    { pct: 85, reps: '3-4' },
+  ],
+  4: [
+    { pct: 45, reps: '6-10' },
+    { pct: 60, reps: '4-6' },
+    { pct: 75, reps: '3-5' },
+    { pct: 85, reps: '2-4' },
+  ],
+}
+
+export function warmupPlan(count: number) {
+  return WARMUP_PLANS[Math.min(4, count)] ?? []
+}
+
+/** Ağırlığı 2,5 kg'lık adımlara yuvarlar. */
+export function roundToPlate(kg: number): number {
+  return Math.round(kg / 2.5) * 2.5
 }

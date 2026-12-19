@@ -3,8 +3,10 @@ import { db, newId } from '../db'
 import { NumberInput } from '../components/NumberInput'
 import { RestTimer } from '../components/RestTimer'
 import { formatNumber } from '../lib/format'
-import { emptySet, parseRestSeconds, summarizePrescription } from '../lib/program'
+import { TECHNIQUES } from '../data/gym'
+import { emptySet, parseRestSeconds, roundToPlate, warmupPlan } from '../lib/program'
 import { loggedExerciseNames, previousPerformance } from '../lib/stats'
+import { Prescription } from '../components/Prescription'
 import type { LoggedExercise, LoggedSet, Workout } from '../types'
 
 interface Props {
@@ -163,6 +165,9 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
   const workNumbers = exercise.sets.map((s, i) =>
     s.warmup ? 0 : exercise.sets.slice(0, i + 1).filter((x) => !x.warmup).length,
   )
+  const warmups = warmupPlan(exercise.sets.filter((s) => s.warmup).length)
+  // Isınma ağırlığı, geçen seferki ilk çalışma setinden hesaplanır.
+  const workingRef = exercise.sets.find((s) => !s.warmup && s.weight != null)?.weight ?? previous?.sets[0]?.weight
 
   return (
     <section className="card exercise">
@@ -176,8 +181,18 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
       </div>
       {p && (
         <>
-          <p className="target">{summarizePrescription(p)}</p>
-          {p.technique && <p className="badge">Son set: {p.technique}</p>}
+          <p className="target">
+            <Prescription p={p} />
+          </p>
+          {p.original && <p className="original">Programda: {p.original} (salonda yok)</p>}
+          {p.technique && (
+            <details className="technique">
+              <summary>
+                <span className="badge">Son set: {p.technique}</span>
+              </summary>
+              <p>{TECHNIQUES[p.technique] ?? p.technique}</p>
+            </details>
+          )}
           {p.notes && (
             <details>
               <summary>Not</summary>
@@ -215,21 +230,30 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
         {exercise.sets.map((s, i) => {
           const label = s.warmup ? 'Is.' : String(workNumbers[i])
           const prev = s.warmup ? undefined : previous?.sets[workNumbers[i] - 1]
+          const plan = s.warmup ? warmups[i] : undefined
+          const weightHint = prev
+            ? formatNumber(prev.weight)
+            : plan && workingRef
+              ? formatNumber(roundToPlate((workingRef * plan.pct) / 100))
+              : plan
+                ? `%${plan.pct}`
+                : ''
           return (
             <div key={i} className={`set-row ${s.done ? 'done' : ''} ${s.warmup ? 'warmup' : ''}`}>
               <span className="set-label" title={s.warmup ? 'Isınma seti' : undefined}>
                 {label}
+                {plan && <small>%{plan.pct}</small>}
               </span>
               <NumberInput
                 label={`Set ${label} ağırlık`}
                 value={s.weight}
-                placeholder={prev ? formatNumber(prev.weight) : ''}
+                placeholder={weightHint}
                 onChange={(weight) => onSet(i, { weight })}
               />
               <NumberInput
                 label={`Set ${label} tekrar`}
                 value={s.reps}
-                placeholder={prev ? String(prev.reps) : ''}
+                placeholder={prev ? String(prev.reps) : (plan?.reps ?? '')}
                 onChange={(reps) => onSet(i, { reps: reps == null ? null : Math.round(reps) })}
               />
               <NumberInput label={`Set ${label} RPE`} value={s.rpe} onChange={(rpe) => onSet(i, { rpe })} />
@@ -244,6 +268,10 @@ function ExerciseCard({ exercise, previous, onRename, onNotes, onSet, onAddSet, 
                   const fill: Partial<LoggedSet> = {}
                   if (done && s.weight == null && prev) fill.weight = prev.weight
                   if (done && s.reps == null && prev) fill.reps = prev.reps
+                  if (done && s.weight == null && plan && workingRef) {
+                    fill.weight = roundToPlate((workingRef * plan.pct) / 100)
+                  }
+                  if (done && s.reps == null && plan) fill.reps = parseInt(plan.reps, 10)
                   onSet(i, { done, ...fill })
                   if (done && !s.warmup) onSetDone()
                 }}

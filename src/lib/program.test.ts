@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSampleProgram } from '../data/sampleProgram'
+import { builtinPrograms } from '../data/programs'
 import type { Workout } from '../types'
 import { exerciseFromPrescription, flattenDays, nextDay, parseRestSeconds, parseWarmupCount } from './program'
 
@@ -15,14 +15,14 @@ const done = (programId: string, weekNumber: number, dayIndex: number, finishedA
 })
 
 describe('nextDay', () => {
-  const program = createSampleProgram()
+  const program = builtinPrograms()[0]
 
   it('hiç antrenman yoksa ilk günü verir', () => {
     expect(nextDay(program, [])).toEqual({ weekNumber: 1, dayIndex: 0 })
   })
 
   it('son tamamlanan günden sonrakini verir, hafta sonunda sonraki haftaya geçer', () => {
-    const workouts = [done(program.id, 1, 0, '2026-01-01T10:00:00Z'), done(program.id, 1, 3, '2026-01-05T10:00:00Z')]
+    const workouts = [done(program.id, 1, 0, '2026-01-01T10:00:00Z'), done(program.id, 1, 5, '2026-01-05T10:00:00Z')]
     expect(nextDay(program, workouts)).toEqual({ weekNumber: 2, dayIndex: 0 })
   })
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { db, newId } from '../db'
+import { db, newId, updateSettings } from '../db'
 import { LineChart } from '../components/LineChart'
+import { ffmi, leanMass } from '../lib/body'
 import { formatDate, formatNumber, parseNumber, todayLocal } from '../lib/format'
 import { BODY_FIELDS, type BodyEntry, type BodyField } from '../types'
 
@@ -17,15 +18,25 @@ const emptyDraft = (): Draft => ({
   notes: '',
 })
 
-export function BodyView({ body }: { body: BodyEntry[] }) {
+type ChartField = BodyField | 'lean' | 'ffmi'
+
+export function BodyView({ body, heightCm }: { body: BodyEntry[]; heightCm?: number }) {
   const [draft, setDraft] = useState<Draft>(emptyDraft)
-  const [field, setField] = useState<BodyField>('weight')
+  const [field, setField] = useState<ChartField>('weight')
+  const [height, setHeight] = useState(heightCm ? String(heightCm) : '')
   const sorted = [...body].sort((a, b) => (a.date < b.date ? 1 : -1))
-  const fieldInfo = BODY_FIELDS.find((f) => f.key === field)!
+  const fields: { key: ChartField; label: string; unit: string }[] = [
+    ...BODY_FIELDS,
+    { key: 'lean', label: 'Yağsız kütle', unit: 'kg' },
+    ...(heightCm ? [{ key: 'ffmi' as const, label: 'FFMI', unit: '' }] : []),
+  ]
+  const fieldInfo = fields.find((f) => f.key === field) ?? fields[0]
+  const valueOf = (b: BodyEntry) =>
+    fieldInfo.key === 'lean' ? leanMass(b) : fieldInfo.key === 'ffmi' ? ffmi(b, heightCm) : b[fieldInfo.key]
   const points = [...sorted]
     .reverse()
-    .filter((b) => b[field] != null)
-    .map((b) => ({ date: b.date, value: b[field]! }))
+    .map((b) => ({ date: b.date, value: valueOf(b) }))
+    .filter((p): p is { date: string; value: number } => p.value != null)
 
   const hasValue = BODY_FIELDS.some((f) => parseNumber(draft[f.key]) != null)
 
@@ -75,8 +86,8 @@ export function BodyView({ body }: { body: BodyEntry[] }) {
       <section className="card">
         <div className="row spread">
           <h2>Gelişim</h2>
-          <select value={field} onChange={(e) => setField(e.target.value as BodyField)} aria-label="Ölçü seç">
-            {BODY_FIELDS.map((f) => (
+          <select value={fieldInfo.key} onChange={(e) => setField(e.target.value as ChartField)} aria-label="Ölçü seç">
+            {fields.map((f) => (
               <option key={f.key} value={f.key}>
                 {f.label}
               </option>
@@ -84,6 +95,19 @@ export function BodyView({ body }: { body: BodyEntry[] }) {
           </select>
         </div>
         <LineChart label={fieldInfo.label} unit={fieldInfo.unit} points={points} />
+        {(field === 'lean' || field === 'ffmi') && (
+          <p className="muted small-text">Yağsız kütle ve FFMI, aynı gün hem kilo hem yağ oranı girilen kayıtlardan hesaplanır.</p>
+        )}
+        <label className="height">
+          Boy (cm), FFMI için
+          <input
+            type="text"
+            inputMode="decimal"
+            value={height}
+            onChange={(e) => setHeight(e.target.value)}
+            onBlur={() => updateSettings({ heightCm: parseNumber(height) ?? undefined })}
+          />
+        </label>
       </section>
 
       {sorted.length > 0 && (

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from './db'
+import { ensureBuiltinPrograms } from './data/programs'
 import { BodyView } from './views/BodyView'
 import { HistoryView } from './views/HistoryView'
 import { ProgramView } from './views/ProgramView'
@@ -28,6 +29,10 @@ export default function App() {
   const body = useLiveQuery(() => db.body.toArray(), [])
   const programs = useLiveQuery(() => db.programs.toArray(), [])
   const settings = useLiveQuery(() => db.settings.get('settings'), [])
+
+  useEffect(() => {
+    void ensureBuiltinPrograms()
+  }, [])
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash())
@@ -60,7 +65,7 @@ export default function App() {
         ) : tab === 'progress' ? (
           <ProgressView workouts={workouts} body={body} />
         ) : tab === 'body' ? (
-          <BodyView body={body} />
+          <BodyView body={body} heightCm={settings?.heightCm} />
         ) : (
           <ProgramView programs={programs} activeId={program?.id} />
         )}
