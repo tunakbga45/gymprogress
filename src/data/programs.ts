@@ -4,14 +4,14 @@ import raw from './bts.json'
 import { GYM_SWAPS, UNAVAILABLE } from './gym'
 
 // Uygulamayla gelen program: PDF'teki 12 haftalık, haftada 5 günlük program
-// (bts.json, PDF'ten birebir aktarıldı). İki biçimde sunuluyor:
-//  - 6 gün: Upper günü Push ve Pull olarak ikiye bölünür, haftalık set sayısı aynı kalır.
-//  - 5 gün: programın özgün düzeni.
-// Her ikisinde de hareketler salondaki ekipmana göre uyarlanır (gym.ts).
+// (bts.json, PDF'ten birebir aktarıldı), özgün gün düzeniyle. Hareketler
+// salondaki ekipmana göre uyarlanır (gym.ts).
 
-export const SEED_VERSION = 1
-export const PPL6_ID = 'bts-ppl6'
-export const ORIGINAL5_ID = 'bts-5'
+export const SEED_VERSION = 2
+export const BTS_ID = 'bts-5'
+
+/** Artık sunulmayan, telefonda kalmışsa silinen eski programlar. */
+const RETIRED_IDS = ['bts-ppl6']
 
 type RawExercise = Omit<ExercisePrescription, 'id'>
 interface RawDay {
@@ -24,16 +24,6 @@ interface RawProgram {
 }
 
 const source = raw as RawProgram
-
-/** Upper günündeki itme hareketleri; geri kalanlar çekiş gününe gider. */
-const UPPER_PUSH = new Set([
-  '45° Incline Barbell Press',
-  '45° Incline DB Press',
-  'Cable Crossover Ladder',
-  'Pec Deck',
-  'High-Cable Lateral Raise',
-  'Overhead Cable Triceps Extension (Bar)',
-])
 
 const DESCRIPTION = [
   'Her antrenmandan önce 5-10 dk genel ısınma: hafif kardiyo, kol savurma ve çevirme, öne-arkaya ve yana bacak savurma.',
@@ -57,22 +47,11 @@ function adaptToGym(e: RawExercise): RawExercise {
   return { ...e, substitutions }
 }
 
-function toPPL6(days: RawDay[]): RawDay[] {
-  const [upper, lower, pull, push, legs] = days
-  return [
-    { name: 'Push (Strength Focus)', exercises: upper.exercises.filter((e) => UPPER_PUSH.has(e.name)) },
-    { name: 'Pull (Strength Focus)', exercises: upper.exercises.filter((e) => !UPPER_PUSH.has(e.name)) },
-    { name: 'Legs (Strength Focus)', exercises: lower.exercises },
-    push,
-    pull,
-    legs,
-  ]
-}
-
-function build(id: string, name: string, split: (days: RawDay[]) => RawDay[]): Program {
+export function builtinProgram(): Program {
+  const id = BTS_ID
   return {
     id,
-    name,
+    name: 'Bodybuilding Transformation System · 5 gün',
     description: DESCRIPTION,
     builtin: true,
     seedVersion: SEED_VERSION,
@@ -80,7 +59,7 @@ function build(id: string, name: string, split: (days: RawDay[]) => RawDay[]): P
     weeks: source.weeks.map((w) => ({
       number: w.number,
       block: w.block,
-      days: split(w.days).map(
+      days: w.days.map(
         (d, di): ProgramDay => ({
           id: `${id}-w${w.number}-d${di}`,
           name: d.name,
@@ -91,25 +70,20 @@ function build(id: string, name: string, split: (days: RawDay[]) => RawDay[]): P
   }
 }
 
-export function builtinPrograms(): Program[] {
-  return [
-    build(PPL6_ID, 'BTS · 6 gün (Push/Pull/Legs ×2)', toPPL6),
-    build(ORIGINAL5_ID, 'BTS · 5 gün (özgün düzen)', (days) => days),
-  ]
-}
-
-/** Uygulamayla gelen programları ekler ya da yeni sürümleriyle günceller. */
+/**
+ * Uygulamayla gelen programı ekler ya da yeni sürümüyle günceller, artık
+ * sunulmayan eski programları siler. Geçmiş antrenmanlara dokunmaz.
+ */
 export async function ensureBuiltinPrograms(database: GymDB = db): Promise<void> {
-  const programs = builtinPrograms()
-  // Tek işlemde: ekran, programlar eklenip etkin program seçilmeden önceki ara hâli görmesin.
+  const program = builtinProgram()
+  // Tek işlemde: ekran, program eklenip etkin program seçilmeden önceki ara hâli görmesin.
   await database.transaction('rw', database.programs, database.settings, async () => {
-    for (const p of programs) {
-      const existing = await database.programs.get(p.id)
-      if (!existing || (existing.seedVersion ?? 0) < SEED_VERSION) await database.programs.put(p)
-    }
+    await database.programs.bulkDelete(RETIRED_IDS)
+    const existing = await database.programs.get(program.id)
+    if (!existing || (existing.seedVersion ?? 0) < SEED_VERSION) await database.programs.put(program)
     const settings = await getSettings(database)
     if (!settings.activeProgramId || !(await database.programs.get(settings.activeProgramId))) {
-      await updateSettings({ activeProgramId: PPL6_ID }, database)
+      await updateSettings({ activeProgramId: BTS_ID }, database)
     }
   })
 }
