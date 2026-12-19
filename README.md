@@ -65,7 +65,11 @@ npm run build    # üretim derlemesi, dist/ klasörüne
 npm run preview  # derlenmiş hâli yerelde açar
 ```
 
-Depoda Netlify ayarları (`netlify.toml`) hazır: depo Netlify'a bağlanınca her `main` güncellemesinde
+**GitHub Pages:** `.github/workflows/pages.yml`, `main`'e her gönderimde uygulamayı derleyip
+`https://<kullanıcı>.github.io/gymprogress/` adresinde yayınlar. Ücretsiz planda Pages yalnızca herkese açık
+depolarda çalışır; depo gizliyken bu iş atlanır. Bir kez Settings > Pages > Source: "GitHub Actions" seçilmeli.
+
+Depoda Netlify ayarları (`netlify.toml`) da hazır: depo Netlify'a bağlanınca her `main` güncellemesinde
 uygulama kendiliğinden yeniden yayınlanır.
 
 Uygulama bir alt klasörde yayınlanacaksa (ör. `https://kullanici.github.io/gymprogress/`)
