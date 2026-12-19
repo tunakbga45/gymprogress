@@ -55,14 +55,23 @@ export function nextBlockStart(program: Program, ref: DayRef): (DayRef & { block
   return target ? { weekNumber: target.number, dayIndex: 0, block: target.block } : undefined
 }
 
-/** "2-3 min" → 120 saniye, "90 sn" → 90. Aralıkta alt sınır alınır. */
-export function parseRestSeconds(rest?: string): number | undefined {
+export interface RestRange {
+  /** Aralığın alt ucu (saniye): "hazırsan başla". */
+  min: number
+  /** Aralığın üst ucu (saniye): dinlenme bitti. */
+  max: number
+}
+
+/** "2-3 min" → 120-180 saniye, "90 sn" → 90-90. Tek değerde iki uç aynıdır. */
+export function parseRestRange(rest?: string): RestRange | undefined {
   if (!rest) return undefined
-  const m = rest.match(/(\d+(?:[.,]\d+)?)/)
+  const m = rest.match(/(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?/)
   if (!m) return undefined
-  const value = parseFloat(m[1].replace(',', '.'))
-  const isSeconds = /\b(s|sn|sec|saniye)\b/i.test(rest)
-  return Math.round(isSeconds ? value : value * 60)
+  const num = (x: string) => parseFloat(x.replace(',', '.'))
+  const unit = /\b(s|sn|sec|saniye)\b/i.test(rest) ? 1 : 60
+  const a = Math.round(num(m[1]) * unit)
+  const b = m[2] ? Math.round(num(m[2]) * unit) : a
+  return { min: Math.min(a, b), max: Math.max(a, b) }
 }
 
 /** Isınma seti sayısının alt sınırı: "1-2" → 1. */

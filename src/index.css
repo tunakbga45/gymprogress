@@ -514,20 +514,45 @@ details > summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
+  padding: 8px 8px 12px 16px;
   border-radius: var(--radius);
   background: var(--surface-2);
   border: 1px solid var(--border);
   box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
-.rest-timer.finished {
+/* Alt uca gelindi: başlayabilirsin. */
+.rest-timer.ready {
   border-color: var(--accent);
 }
 
+.rest-timer.ready .rest-label {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Üst uç: dinlenme bitti. */
+.rest-timer.finished {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+}
+
 .rest-label {
+  display: flex;
+  flex-direction: column;
   color: var(--muted);
   font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.rest-label small {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-timer.finished .rest-label {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .rest-clock {
@@ -539,6 +564,34 @@ details > summary {
 
 .rest-timer.finished .rest-clock {
   color: var(--accent);
+}
+
+/* Geçen süre çubuğu; çentik aralığın alt ucu. */
+.rest-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.rest-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+
+.rest-bar-tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 9px;
+  margin-left: -1px;
+  background: var(--text);
 }
 
 /* ---------- Geçmiş ---------- */

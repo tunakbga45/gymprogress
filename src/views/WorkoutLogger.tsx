@@ -5,8 +5,9 @@ import { NumberInput } from '../components/NumberInput'
 import { RestTimer } from '../components/RestTimer'
 import { formatNumber } from '../lib/format'
 import { TECHNIQUES } from '../data/gym'
-import { emptySet, parseRestSeconds, roundToPlate, warmupPlan } from '../lib/program'
+import { emptySet, parseRestRange, roundToPlate, warmupPlan } from '../lib/program'
 import { progressionAdvice } from '../lib/progression'
+import { unlockAudio } from '../lib/sound'
 import { loggedExerciseNames, previousPerformance } from '../lib/stats'
 import { useTodayPlan } from '../lib/usePlan'
 import { Prescription } from '../components/Prescription'
@@ -17,11 +18,19 @@ interface Props {
   history: Workout[]
 }
 
-const DEFAULT_REST = 120
+/** Programsız eklenen hareketlerde dinlenme (saniye). */
+const DEFAULT_REST = { min: 120, max: 120 }
+
+/** Dinlenme sayacının anları (ms). */
+interface Rest {
+  startedAt: number
+  readyAt: number
+  endsAt: number
+}
 
 export function WorkoutLogger({ initial, history }: Props) {
   const [workout, setWorkout] = useState(initial)
-  const [restEndsAt, setRestEndsAt] = useState<number | null>(null)
+  const [rest, setRest] = useState<Rest | null>(null)
   const [newExercise, setNewExercise] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const firstRender = useRef(true)
@@ -102,8 +111,12 @@ export function WorkoutLogger({ initial, history }: Props) {
           onRemoveSet={() => updateExercise(ex.id, (e) => ({ ...e, sets: e.sets.slice(0, -1) }))}
           onRemove={() => setWorkout((w) => ({ ...w, exercises: w.exercises.filter((e) => e.id !== ex.id) }))}
           onSetDone={() => {
-            const secs = parseRestSeconds(ex.prescription?.rest) ?? DEFAULT_REST
-            setRestEndsAt(Date.now() + secs * 1000)
+            // Dokunuşun içinde: iPhone sesi ancak böyle açar.
+            unlockAudio()
+            // Sayaç aralığın üst ucuna kadar sayar, alt uçta "Hazırsan başla" der.
+            const range = parseRestRange(ex.prescription?.rest) ?? DEFAULT_REST
+            const startedAt = Date.now()
+            setRest({ startedAt, readyAt: startedAt + range.min * 1000, endsAt: startedAt + range.max * 1000 })
           }}
         />
       ))}
@@ -143,11 +156,23 @@ export function WorkoutLogger({ initial, history }: Props) {
         Antrenmanı sil
       </button>
 
-      {restEndsAt != null && (
+      {rest != null && (
         <RestTimer
-          endsAt={restEndsAt}
-          onAdd={(s) => setRestEndsAt((t) => Math.max(t ?? Date.now(), Date.now()) + s * 1000)}
-          onClose={() => setRestEndsAt(null)}
+          startedAt={rest.startedAt}
+          readyAt={rest.readyAt}
+          endsAt={rest.endsAt}
+          onAdd={(s) => {
+            unlockAudio()
+            const now = Date.now()
+            const add = s * 1000
+            setRest((r) => {
+              // Bitmişse şimdiden s saniyelik yeni bir sayaç kurulur.
+              if (!r || r.endsAt <= now) return { startedAt: now, readyAt: now + add, endsAt: now + add }
+              // Alt uca henüz gelinmediyse o da kayar.
+              return { ...r, readyAt: r.readyAt > now ? r.readyAt + add : r.readyAt, endsAt: r.endsAt + add }
+            })
+          }}
+          onClose={() => setRest(null)}
         />
       )}
     </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { builtinProgram } from '../data/programs'
 import type { Workout } from '../types'
-import { exerciseFromPrescription, flattenDays, nextBlockStart, nextDay, parseRestSeconds, parseWarmupCount, pendingJump } from './program'
+import { exerciseFromPrescription, flattenDays, nextBlockStart, nextDay, parseRestRange, parseWarmupCount, pendingJump } from './program'
 
 const done = (programId: string, weekNumber: number, dayIndex: number, finishedAt: string): Workout => ({
   id: `${weekNumber}-${dayIndex}-${finishedAt}`,
@@ -40,11 +40,14 @@ describe('nextDay', () => {
 })
 
 describe('ayrıştırıcılar', () => {
-  it('dinlenme süresini saniyeye çevirir', () => {
-    expect(parseRestSeconds('3-5 min')).toBe(180)
-    expect(parseRestSeconds('1.5 min')).toBe(90)
-    expect(parseRestSeconds('90 sn')).toBe(90)
-    expect(parseRestSeconds(undefined)).toBeUndefined()
+  it('dinlenme aralığını saniyeye çevirir', () => {
+    expect(parseRestRange('3-5 min')).toEqual({ min: 180, max: 300 })
+    expect(parseRestRange('1-2 min')).toEqual({ min: 60, max: 120 })
+    expect(parseRestRange('2-3 dk')).toEqual({ min: 120, max: 180 })
+    expect(parseRestRange('1.5 min')).toEqual({ min: 90, max: 90 })
+    expect(parseRestRange('90 sn')).toEqual({ min: 90, max: 90 })
+    expect(parseRestRange('60-90 sn')).toEqual({ min: 60, max: 90 })
+    expect(parseRestRange(undefined)).toBeUndefined()
   })
 
   it('ısınma seti aralığının alt sınırını alır', () => {
