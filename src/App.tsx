@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from './db'
 import { ensureBuiltinPrograms } from './data/programs'
+import { clearDemo } from './lib/demo'
 import { BodyView } from './views/BodyView'
 import { HistoryView } from './views/HistoryView'
 import { ProgramView } from './views/ProgramView'
@@ -49,11 +50,24 @@ export default function App() {
   const loading = !workouts || !body || !programs
   const program = programs?.find((p) => p.id === settings?.activeProgramId) ?? programs?.[0]
   const current = TABS.find((t) => t.id === tab)!
+  const hasDemo = !!workouts?.some((w) => w.demo) || !!body?.some((b) => b.demo)
 
   return (
     <div className="app">
       <header className="top">
         <h1>{current.label}</h1>
+        {hasDemo && (
+          <p className="demo-banner">
+            <span>Deneme verisi yüklü</span>
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => confirm('Deneme verisi silinsin mi? Senin kayıtların kalır.') && clearDemo()}
+            >
+              Sil
+            </button>
+          </p>
+        )}
       </header>
       <main>
         {loading ? (
@@ -67,7 +81,7 @@ export default function App() {
         ) : tab === 'body' ? (
           <BodyView body={body} heightCm={settings?.heightCm} />
         ) : (
-          <ProgramView programs={programs} activeId={program?.id} />
+          <ProgramView programs={programs} activeId={program?.id} hasDemo={hasDemo} />
         )}
       </main>
       <nav className="tabs" aria-label="Bölümler">

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { db, updateSettings } from '../db'
 import { downloadJson, exportBackup, parseProgram, readJsonFile, restoreBackup } from '../lib/backup'
+import { clearDemo, DEMO_WEEKS, loadDemo } from '../lib/demo'
 import { todayLocal } from '../lib/format'
 import { Prescription } from '../components/Prescription'
 import type { Program } from '../types'
@@ -8,9 +9,10 @@ import type { Program } from '../types'
 interface Props {
   programs: Program[]
   activeId?: string
+  hasDemo: boolean
 }
 
-export function ProgramView({ programs, activeId }: Props) {
+export function ProgramView({ programs, activeId, hasDemo }: Props) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const programInput = useRef<HTMLInputElement>(null)
   const backupInput = useRef<HTMLInputElement>(null)
@@ -112,6 +114,44 @@ export function ProgramView({ programs, activeId }: Props) {
           }}
         />
       </section>
+
+      {active && (
+        <section className="card">
+          <h2>Deneme verisi</h2>
+          <p className="muted">
+            Uygulamayı dolu görmek için programın ilk {DEMO_WEEKS} haftasını rastgele ağırlıklarla, haftalık vücut
+            ölçüleriyle birlikte ekler. Senin kayıtlarına dokunmaz; tek dokunuşla geri silinir.
+          </p>
+          <div className="row">
+            <button
+              type="button"
+              className={hasDemo ? '' : 'primary'}
+              onClick={() =>
+                run(async () => {
+                  const n = await loadDemo(active)
+                  return `Deneme verisi eklendi: ${n.workouts} antrenman, ${n.body} vücut ölçüsü.`
+                })
+              }
+            >
+              {hasDemo ? 'Deneme verisini yenile' : 'Deneme verisi ekle'}
+            </button>
+            {hasDemo && (
+              <button
+                type="button"
+                className="danger"
+                onClick={() =>
+                  run(async () => {
+                    await clearDemo()
+                    return 'Deneme verisi silindi.'
+                  })
+                }
+              >
+                Deneme verisini sil
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="card">
         <h2>Veri yedeği</h2>
