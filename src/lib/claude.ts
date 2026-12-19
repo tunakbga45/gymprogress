@@ -6,10 +6,16 @@ import Anthropic from '@anthropic-ai/sdk'
 // GitHub'a hiç girmez. Koç sohbeti ve ileride yemek fotoğrafından kalori
 // tahmini aynı katmanı kullanır.
 
-export const MODEL = 'claude-opus-5-5'
+export const MODEL = 'claude-haiku-5-5'
+export const MODEL_NAME = 'Claude Haiku 5.5'
 
-/** Claude Opus 5.5 fiyatları, 1 milyon token başına ABD doları. */
-const PRICE = { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 }
+/**
+ * Claude Haiku 5.5 fiyatları, 1 milyon token başına ABD doları. İki tarife var:
+ * istemin (girdi + önbellek) toplamı 100 bin tokeni aşarsa pahalı olan geçerli.
+ */
+const PRICE = { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 }
+const LONG_PRICE = { input: 0.5, cacheWrite: 0.625, cacheRead: 0.05, output: 2.5 }
+const LONG_PROMPT = 100_000
 
 const KEY_STORAGE = 'gymprogress.claudeApiKey'
 
@@ -49,23 +55,20 @@ type Usage = Pick<Anthropic.Beta.BetaUsage, 'input_tokens' | 'output_tokens' | '
 
 /** Bir cevabın tahmini maliyeti (ABD doları). */
 export function costUsd(u: Usage): number {
-  return (
-    (u.input_tokens * PRICE.input +
-      (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite +
-      (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead +
-      u.output_tokens * PRICE.output) /
-    1_000_000
-  )
+  const write = u.cache_creation_input_tokens ?? 0
+  const read = u.cache_read_input_tokens ?? 0
+  const price = u.input_tokens + write + read > LONG_PROMPT ? LONG_PRICE : PRICE
+  return (u.input_tokens * price.input + write * price.cacheWrite + read * price.cacheRead + u.output_tokens * price.output) / 1_000_000
 }
 
 export function formatUsd(usd: number): string {
-  const digits = usd < 0.1 ? 3 : 2
+  const digits = usd < 0.01 ? 4 : usd < 0.1 ? 3 : 2
   return `$${usd.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: digits })}`
 }
 
 /**
  * Önceki bir cevabı geri gönderirken: başka modele geçilen (fallback) bir
- * cevapta, son geçiş noktasından önceki thinking blokları gönderilmez.
+ * cevapta (Opus 5.5 döneminden kalmış olabilir), son geçiş noktasından önceki thinking blokları gönderilmez.
  * Geri kalan her şey, sıra dahil, olduğu gibi kalır.
  */
 export function contentForReplay(content: Anthropic.Beta.BetaContentBlockParam[]): Anthropic.Beta.BetaContentBlockParam[] {
@@ -99,10 +102,8 @@ export async function askClaude({ apiKey, system, messages, onText, signal }: As
       max_tokens: 16000,
       thinking: { type: 'adaptive' },
       output_config: { effort: 'medium' },
-      // Güvenlik filtresi bir isteği reddederse sunucu aynı isteği uygun bir
-      // yedek modelle yeniden dener.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      // Haiku 5.5'te sunucu taraflı yedek model yok; reddedilen istek
+      // stopReason 'refusal' ile döner ve ekranda gösterilir.
       // Sohbetin önceki kısmı (veriler dahil) önbelleğe alınır; ardışık
       // sorular çok daha ucuza gelir.
       cache_control: { type: 'ephemeral' },

@@ -63,7 +63,7 @@ export async function runChat(apiKey: string, c: Chat): Promise<void> {
         text: result.text,
         at: new Date().toISOString(),
         costUsd: result.costUsd,
-        cut: result.stopReason === 'max_tokens' || undefined,
+        cut: result.stopReason === 'max_tokens' || result.stopReason === 'model_context_window_exceeded' || undefined,
       })
     }
   } catch (e) {

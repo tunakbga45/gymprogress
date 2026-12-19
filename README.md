@@ -61,7 +61,7 @@ hesaplanmış ısınma ağırlığı (ör. %50, %70) ipucu olarak çıkar.
   grafiği; boy girilince güncel FFMI değeri boy kutusunun yanında, FFMI grafiği de listede çıkar.
 - **Program:** Etkin programı seçme, haftaları ve günleri inceleme, başka bir programı JSON olarak içe aktarma.
   Ayrıca tüm verinin yedeğini indirme ve geri yükleme.
-- **Koç:** Claude'la (Claude Opus 5.5) sohbet. Claude son antrenmanları, hareket geçmişini, vücut ölçülerini,
+- **Koç:** Claude'la (Claude Haiku 5.5) sohbet. Claude son antrenmanları, hareket geçmişini, vücut ölçülerini,
   programdaki sıradaki günü, uygulamanın ağırlık önerilerini ve salondaki aletleri görerek cevap verir.
   Hazır sorular, önceki sohbetler, cevap başına tahmini maliyet ve Claude'a giden veri özetini görme var.
 - Çevrimdışı çalışır, ana ekrana eklenebilir.
@@ -79,6 +79,8 @@ koymak iyi olur.
 - Koça giden veri özeti `src/lib/coachContext.ts`, talimatlar `src/lib/coach.ts`. Özet sohbetin başında ve
   kayıtlar değiştiğinde mesaja eklenir; talimatlar sohbet boyunca değişmez. Sohbetler IndexedDB'de
   (`chats` tablosu) tutulur ve Claude'un cevapları (düşünme blokları dahil) değiştirilmeden geri gönderilir.
+- Model Claude Haiku 5.5 (`claude-haiku-5-5`): ucuz olduğu için seçildi, bir soru genelde bir centin altında
+  tutar. Modeli değiştirmek için `src/lib/claude.ts`'teki `MODEL` ve fiyat tablosu güncellenir.
 - İstekler önbellek (prompt caching) kullanır; aynı sohbette art arda sorulan sorular daha ucuzdur.
 
 ## Çalıştırma
